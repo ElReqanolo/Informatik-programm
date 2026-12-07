@@ -250,12 +250,29 @@
   }
   window.__fmLink = { packen: packen, entpacken: entpacken };
 
+  // Kurzlink über is.gd (JSONP, kein Konto nötig); klappt das nicht, gibt es den langen Link.
+  function kuerzen(url) {
+    return new Promise(function (ok) {
+      if (!/^https?:/.test(url) || url.length > 5000) return ok(url); // is.gd nimmt nur Web-Adressen bis 5000 Zeichen
+      var cb = "__fmKurz" + Date.now(), sc = document.createElement("script");
+      var fertig = function (u) { clearTimeout(t); delete window[cb]; sc.remove(); ok(u); };
+      var t = setTimeout(function () { fertig(url); }, 8000);
+      window[cb] = function (r) { fertig(r && typeof r.shorturl === "string" && /^https:\/\/is\.gd\//.test(r.shorturl) ? r.shorturl : url); };
+      sc.onerror = function () { fertig(url); };
+      sc.src = "https://is.gd/create.php?format=json&callback=" + cb + "&url=" + encodeURIComponent(url);
+      document.head.appendChild(sc);
+    });
+  }
+  window.__fmLink.kuerzen = kuerzen;
+
   var btn = document.getElementById("share");
   btn.addEventListener("click", function () {
-    packen(mine()).then(function (enc) {
-      var url = location.origin + location.pathname + "#v=" + enc;
-      var done = function () { btn.textContent = "Link kopiert ✓"; setTimeout(function () { btn.textContent = "🔗 Link teilen"; }, 1800); };
-      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt("Link kopieren:", url); }); else prompt("Link kopieren:", url);
+    btn.textContent = "Link wird erstellt …";
+    packen(mine()).then(function (enc) { return kuerzen(location.origin + location.pathname + "#v=" + enc); }).then(function (url) {
+      var kurz = url.length < 60;
+      var done = function () { btn.textContent = kurz ? "Kurzlink kopiert ✓" : "Link kopiert ✓ (lang)"; setTimeout(function () { btn.textContent = "🔗 Link teilen"; }, 2200); };
+      var zeigen = function () { prompt("Link kopieren:", url); btn.textContent = "🔗 Link teilen"; };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, zeigen); else zeigen();
     });
   });
 
