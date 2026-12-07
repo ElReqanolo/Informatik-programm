@@ -204,27 +204,68 @@
   fillFields(); renderRows(); renderKrit();
 })();
 
-// PDF: Bericht mit Fragen, Tabelle und Code bauen, dann Druckdialog („Als PDF speichern“).
+// Bericht (für PDF und geteilten Link): Fragen, Tabelle und Code.
+// Geteilter Link: #v=<Projekt+Code, deflate-komprimiert, base64url> – liegt nur im Link, nicht auf einem Server.
 (function () {
   "use strict";
+  var rep = document.getElementById("report");
   function esc(x) { return String(x || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }).replace(/\n/g, "<br>"); }
-  document.getElementById("pdf").addEventListener("click", function () {
-    var st = {}; try { st = JSON.parse(localStorage.getItem("fm-projekt")) || {}; } catch (e) {}
-    var code = document.getElementById("pg-code").value;
+  function mine() { var st = {}; try { st = JSON.parse(localStorage.getItem("fm-projekt")) || {}; } catch (e) {} return { projekt: st, code: document.getElementById("pg-code").value }; }
+  function bericht(d) {
+    var st = d.projekt || {};
     var frage = function (n) {
       return '<div class="q"><h3>Frage ' + n + ": " + esc(st["frage" + n] || "–") + "</h3><p><strong>Sinnvoll im Thema:</strong> " + esc(st["frage" + n + "sinn"]) +
         "</p><p><strong>Relevanz für Facility Management:</strong> " + esc(st["frage" + n + "fm"]) + "</p></div>";
     };
     var rows = (st.rows || []).filter(function (r) { return r.info || r.daten || r.art || r.bsp; });
-    document.getElementById("report").innerHTML =
-      "<h1>" + esc(st.thema || "FM-Projekt") + "</h1><p><strong>Gebäudetypus:</strong> " + esc(st.typ) + " · <strong>Gruppe:</strong> " + esc(st.gruppe) + "</p>" +
+    return "<h1>" + esc(st.thema || "FM-Projekt") + "</h1><p><strong>Gebäudetypus:</strong> " + esc(st.typ) + " · <strong>Gruppe:</strong> " + esc(st.gruppe) + "</p>" +
       (st.aufteilung ? "<p><strong>Arbeitsaufteilung:</strong> " + esc(st.aufteilung) + "</p>" : "") +
       "<h2>P0 – Fragen</h2>" + frage(0) + frage(1) +
       "<h2>P1 – Datenanalyse</h2><table><thead><tr><th>Information</th><th>Darstellung als Daten</th><th>Art</th><th>Beispiel</th><th>Für Frage</th></tr></thead><tbody>" +
       rows.map(function (r) { return "<tr><td>" + [r.info, r.daten, r.art, r.bsp, r.frage].map(esc).join("</td><td>") + "</td></tr>"; }).join("") + "</tbody></table>" +
       (st.begruendung ? "<p><strong>Begründung:</strong> " + esc(st.begruendung) + "</p>" : "") +
-      "<h2>P1 – Datendefinitionen in Racket</h2><pre>" + esc(code).replace(/<br>/g, "\n") + "</pre>";
-    var t = document.title; document.title = st.thema ? "FM-Projekt – " + st.thema : t; // Dateiname-Vorschlag im PDF-Dialog
-    window.print(); document.title = t;
+      "<h2>P1 – Datendefinitionen in Racket</h2><pre>" + esc(d.code).replace(/<br>/g, "\n") + "</pre>";
+  }
+  function drucken(thema) { var t = document.title; document.title = thema ? "FM-Projekt – " + thema : t; window.print(); document.title = t; }
+  document.getElementById("pdf").addEventListener("click", function () { var d = mine(); rep.innerHTML = bericht(d); drucken(d.projekt.thema); });
+
+  function pipe(bytes, stream) { return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer(); }
+  function packen(d) {
+    return pipe(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream("deflate-raw")).then(function (buf) {
+      var bin = "", a = new Uint8Array(buf); for (var i = 0; i < a.length; i++) bin += String.fromCharCode(a[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    });
+  }
+  function entpacken(txt) {
+    var bin = atob(txt.replace(/-/g, "+").replace(/_/g, "/")), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return pipe(a, new DecompressionStream("deflate-raw")).then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); });
+  }
+  window.__fmLink = { packen: packen, entpacken: entpacken };
+
+  var btn = document.getElementById("share");
+  btn.addEventListener("click", function () {
+    packen(mine()).then(function (enc) {
+      var url = location.origin + location.pathname + "#v=" + enc;
+      var done = function () { btn.textContent = "Link kopiert ✓"; setTimeout(function () { btn.textContent = "🔗 Link teilen"; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt("Link kopieren:", url); }); else prompt("Link kopieren:", url);
+    });
   });
+
+  // Ansicht eines geteilten Links: nur der Bericht, nichts vom eigenen Stand wird verändert.
+  window.addEventListener("hashchange", function () { if (/^#v=/.test(location.hash) || document.body.classList.contains("view")) location.reload(); });
+  var m = /^#v=([A-Za-z0-9_-]+)/.exec(location.hash);
+  if (!m) return;
+  document.body.classList.add("view");
+  entpacken(m[1]).then(function (d) {
+    if (!d || typeof d.projekt !== "object") throw new Error();
+    rep.innerHTML = '<div class="viewbar"><span>👀 Geteiltes Projekt – nur Ansicht</span><button type="button" class="chip" id="v-pdf">📄 PDF erstellen</button>' +
+      '<button type="button" class="chip" id="v-take">✎ In meine Seite übernehmen</button><a class="chip" href="' + location.pathname + '">Zur eigenen Seite</a></div>' + bericht(d);
+    document.getElementById("v-pdf").addEventListener("click", function () { drucken(d.projekt.thema); });
+    document.getElementById("v-take").addEventListener("click", function () {
+      if (!confirm("Das überschreibt deinen eigenen Stand auf dieser Seite (Fragen, Tabelle, Haken, Racket-Code). Fortfahren?")) return;
+      try { localStorage.setItem("fm-projekt", JSON.stringify(d.projekt)); localStorage.setItem("fm-projekt-code", String(d.code || "")); } catch (e) { alert("Speichern nicht möglich."); return; }
+      location.href = location.pathname;
+    });
+  }).catch(function () { rep.innerHTML = '<p>Dieser Link ist kaputt oder unvollständig. <a href="' + location.pathname + '">Zur eigenen Seite</a></p>'; });
 })();
