@@ -92,12 +92,16 @@
         '<td><select data-c="art" aria-label="Art"><option value="">–</option>' + opts(ARTEN, r.art) + '</select></td>' +
         '<td><textarea data-c="bsp" aria-label="Beispiel"></textarea></td><td><select data-c="frage" aria-label="Für Frage">' + opts(FRAGEN, r.frage) + '</select></td>' +
         '<td><button type="button" class="chip" title="Zeile löschen" aria-label="Zeile löschen">✕</button></td>';
-      tr.querySelectorAll("textarea").forEach(function (ta) { ta.value = r[ta.dataset.c] || ""; });
+      tr.querySelectorAll("textarea").forEach(function (ta) { ta.value = r[ta.dataset.c] || ""; ta.addEventListener("input", grow); });
       tr.querySelectorAll("textarea,select").forEach(function (el) { el.addEventListener("input", function () { r[el.dataset.c] = el.value; save(); }); });
       tr.querySelector("button").addEventListener("click", function () { st.rows.splice(i, 1); renderRows(); save(); });
       tbody.appendChild(tr);
     });
+    tbody.querySelectorAll("textarea").forEach(function (ta) { grow.call(ta); });
   }
+  // Textfelder der Tabelle wachsen mit dem Inhalt nach unten (kein Scrollen).
+  function grow() { this.style.height = "auto"; this.style.height = this.scrollHeight + this.offsetHeight - this.clientHeight + "px"; }
+  window.addEventListener("resize", function () { tbody.querySelectorAll("textarea").forEach(function (ta) { grow.call(ta); }); });
   document.getElementById("addrow").addEventListener("click", function () { st.rows.push({}); renderRows(); save(); });
 
   // Bewertungs-Selbstcheck

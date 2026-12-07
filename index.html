@@ -17,8 +17,9 @@
 .sec textarea.f{min-height:70px;resize:vertical}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 18px}
 .frage{border-left:4px solid var(--accent);padding:2px 0 4px 14px;margin:16px 0}
+#analyse{display:table;width:100%;table-layout:fixed}
 #analyse td{padding:4px}
-#analyse textarea,#analyse select{width:100%;box-sizing:border-box;border:1px solid transparent;background:transparent;color:var(--text);font:inherit;padding:6px;resize:vertical;min-height:38px}
+#analyse textarea,#analyse select{width:100%;box-sizing:border-box;border:1px solid transparent;background:transparent;color:var(--text);font:inherit;padding:6px;resize:none;overflow:hidden;min-height:38px;overflow-wrap:anywhere}
 #analyse textarea:focus,#analyse select:focus{border-color:var(--line);background:var(--code-bg)}
 .checks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .checks span{border-radius:999px;padding:3px 12px;font-size:.9em;border:1px solid var(--line)}
@@ -100,7 +101,7 @@
 <section class="sec" id="p1">
 <h2>P1 – Datenanalyse</h2>
 <p class="hint">Wie im Buch: Erst die <strong>Informationen</strong> sammeln, die eine Facilitymanagerin über das Gebäude braucht, dann festlegen, wie sie als <strong>Daten</strong> dargestellt werden. Leitfragen: Besteht die Information aus mehreren Teilen? → <em>zusammengesetzte Daten</em> (<code>define-record</code>). Ist sie eins von mehreren <em>verschiedenartigen</em> Dingen? → <em>gemischte Daten</em> (<code>mixed</code>). Ist sie einer von festen Werten? → <em>Aufzählung</em> (<code>enum</code>). Sonst: Zahl, Zeichenkette, Wahrheitswert.</p>
-<table id="analyse"><thead><tr><th style="width:22%">Information (aus FM-Sicht)</th><th style="width:22%">Darstellung als Daten</th><th style="width:15%">Art</th><th style="width:20%">Beispiel</th><th style="width:13%">Für Frage</th><th></th></tr></thead><tbody></tbody></table>
+<table id="analyse"><thead><tr><th style="width:24%">Information (aus FM-Sicht)</th><th style="width:30%">Darstellung als Daten</th><th style="width:13%">Art</th><th style="width:20%">Beispiel</th><th style="width:9%">Für Frage</th><th style="width:44px"></th></tr></thead><tbody></tbody></table>
 <button type="button" class="chip" id="addrow">+ Zeile</button>
 <label class="fl" for="f-begr">Begründung: Warum passt diese Repräsentation zum Gebäudetypus und zu euren Fragen? <small>(P1.0 Ausdrucksstärke, P1.1 korrekt abgeleitet)</small></label>
 <textarea class="f" id="f-begr" data-k="begruendung" style="min-height:110px"></textarea>
