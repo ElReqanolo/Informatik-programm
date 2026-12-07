@@ -31,6 +31,12 @@
 #bewertung td:nth-child(3){text-align:right;white-space:nowrap}
 .aufgabe p,.aufgabe li{max-width:95ch}
 [data-theme="dark"]{color-scheme:dark}
+.klapp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px}
+.klapp>summary::-webkit-details-marker{display:none}
+.klapp>summary::before{content:"▼";color:var(--accent);font-size:.8em;width:1em}
+.klapp:not([open])>summary::before{content:"▶"}
+.klapp:not([open])>summary h2{margin:0}
+.klapp>summary h2{margin:0 0 6px}
 #report{display:none}
 body.view main>*:not(#report),body.view nav.main{display:none!important}
 body.view #report{display:block;max-width:1100px;margin:0 auto}
@@ -69,7 +75,7 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 <span class="saved" id="saved"></span>
 </div>
 
-<details class="loesung sec aufgabe" id="aufgabe"><summary><strong>Aufgabenstellung (Informatik_Gutekunst_Lenk)</strong></summary>
+<details class="loesung sec aufgabe" id="aufgabe"><summary><strong>Aufgabenstellung</strong></summary>
 <p><strong>P0:</strong> Formuliert zwei Fragen, die ihr mit dem Programm, das ihr entwickelt, beantworten wollt. Achtet darauf, dass diese Fragen innerhalb eures gewählten Themas sinnvoll sind. Achtet zudem darauf, dass diese Fragen im Kontext von Facility Management relevant sind.</p>
 <p><strong>P1:</strong> Wie lassen sich die Informationen rund um euer Thema als Daten repräsentieren, die ihr in eurem Programm verwenden könnt, um einerseits den Gebäudetypus eures Themas aus Sicht einer Facilitymanagerin möglichst gut zu repräsentieren und andererseits die Beantwortung eurer Fragen zuzulassen? Führt hierzu eine Datenanalyse wie im Buch durch.</p>
 <p>Entwickelt aus der vorangehenden Datenanalyse Datenstrukturen in Racket unter Verwendung von zusammengesetzten Daten, gemischten Daten und Aufzählungen. Wählt die Repräsentationen so, dass sie in Bezug auf die zu repräsentierenden Informationen und die Fragen, die ihr damit in der folgenden Aufgabe beantworten wollt, angemessen sind. Präsentiert euer Projekt angemessen innerhalb von 15 Minuten.</p>
@@ -78,8 +84,7 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 <p>Maximal 100 Punkte, bestanden ab 50 Punkten. Die einzelnen Kriterien stehen unten unter <a href="#bewertung">Bewertung</a>.</p>
 </details>
 
-<section class="sec">
-<h2>Projekt</h2>
+<details class="sec klapp" id="projekt" open><summary><h2>Projekt</h2></summary>
 <div class="grid2">
 <div><label class="fl" for="f-gruppe">Gruppenmitglieder</label><input type="text" id="f-gruppe" data-k="gruppe" placeholder="z. B. Name 1, Name 2, Name 3"></div>
 <div><label class="fl" for="f-thema">Thema</label><input type="text" id="f-thema" data-k="thema" placeholder="z. B. Energieeffizienz in Schulgebäuden"></div>
@@ -87,10 +92,9 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 </div>
 <label class="fl" for="f-aufteilung">Arbeitsaufteilung <small>(wer macht was – zählt bei GP2)</small></label>
 <textarea class="f" id="f-aufteilung" data-k="aufteilung"></textarea>
-</section>
+</details>
 
-<section class="sec" id="p0">
-<h2>P0 – Zwei Fragen</h2>
+<details class="sec klapp" id="p0" open><summary><h2>P0 – Zwei Fragen</h2></summary>
 <p class="hint">Je Frage gibt es 3 Punkte für „sinnvoll im Thema“ und 3 Punkte für „relevant für FM“. Eine gute Frage lässt sich mit Daten über ein Gebäude <em>berechnen</em> (Zahl, Ja/Nein, Auswahl) und hilft einer Facilitymanagerin bei einer Entscheidung (Kosten, Wartung, Sicherheit, Flächen, Energie …).</p>
 <div class="frage">
 <label class="fl" for="f-f0">Frage 0</label><input type="text" id="f-f0" data-k="frage0">
@@ -104,19 +108,17 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 <div><label class="fl" for="f-f1s">Warum sinnvoll im Thema? <small>(P0.1)</small></label><textarea class="f" id="f-f1s" data-k="frage1sinn"></textarea></div>
 <div><label class="fl" for="f-f1r">Warum relevant für Facility Management? <small>(P0.4)</small></label><textarea class="f" id="f-f1r" data-k="frage1fm"></textarea></div>
 </div></div>
-</section>
+</details>
 
-<section class="sec" id="p1">
-<h2>P1 – Datenanalyse</h2>
+<details class="sec klapp" id="p1" open><summary><h2>P1 – Datenanalyse</h2></summary>
 <p class="hint">Wie im Buch: Erst die <strong>Informationen</strong> sammeln, die eine Facilitymanagerin über das Gebäude braucht, dann festlegen, wie sie als <strong>Daten</strong> dargestellt werden. Leitfragen: Besteht die Information aus mehreren Teilen? → <em>zusammengesetzte Daten</em> (<code>define-record</code>). Ist sie eins von mehreren <em>verschiedenartigen</em> Dingen? → <em>gemischte Daten</em> (<code>mixed</code>). Ist sie einer von festen Werten? → <em>Aufzählung</em> (<code>enum</code>). Sonst: Zahl, Zeichenkette, Wahrheitswert.</p>
 <table id="analyse"><thead><tr><th style="width:24%">Information (aus FM-Sicht)</th><th style="width:30%">Darstellung als Daten</th><th style="width:13%">Art</th><th style="width:20%">Beispiel</th><th style="width:9%">Für Frage</th><th style="width:44px"></th></tr></thead><tbody></tbody></table>
 <button type="button" class="chip" id="addrow">+ Zeile</button>
 <label class="fl" for="f-begr">Begründung: Warum passt diese Repräsentation zum Gebäudetypus und zu euren Fragen? <small>(P1.0 Ausdrucksstärke, P1.1 korrekt abgeleitet)</small></label>
 <textarea class="f" id="f-begr" data-k="begruendung" style="min-height:110px"></textarea>
-</section>
+</details>
 
-<section class="sec" id="racket">
-<h2>P1 – Datendefinitionen in Racket</h2>
+<details class="sec klapp" id="racket" open><summary><h2>P1 – Datendefinitionen in Racket</h2></summary>
 <p class="hint">Hier programmiert ihr die Datendefinitionen (Kurzbeschreibung als Kommentar, Signatur, Beispiele, Tests) – ausführen mit <strong>▶ Ausführen</strong> oder Strg+Enter. Die Vorlage ist nur ein Beispiel: ersetzt sie durch eure eigenen Daten aus der Tabelle oben. Sprachebene: „Schreibe Dein Programm!“. Im Zweifel gilt, was DrRacket sagt.</p>
 <div class="checks" id="checks"></div>
 <div class="pg">
@@ -153,14 +155,13 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 <div class="st-panes"><div><div class="st-label">vorher</div><pre class="st-before"></pre></div><div><div class="st-label">nachher</div><pre class="st-after"></pre></div></div>
 </div></div>
 
-</section>
+</details>
 
-<section class="sec" id="bewertung">
-<h2>Bewertung – Selbstcheck</h2>
+<details class="sec klapp" id="bewertung" open><summary><h2>Bewertung – Selbstcheck</h2></summary>
 <p class="hint">Hakt ab, was ihr erfüllt habt. Die Punkte zeigen, wo es sich lohnt, Zeit zu investieren. Für P0 und P1 sind die ersten Blöcke wichtig.</p>
 <table><thead><tr><th>Kriterium</th><th>Beschreibung</th><th>Punkte</th><th>✓</th></tr></thead><tbody id="krit"></tbody></table>
 <p id="summe"></p>
-</section>
+</details>
 
 <div id="report"></div>
 <script src="assets/js/projekt.js"></script>
@@ -174,6 +175,11 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 <footer>Arbeitsseite für das Prüfungsprojekt · Racket-Playground aus <a href="https://elreqanolo.github.io/racket-lernen/">Racket lernen</a> · gespeichert nur in diesem Browser</footer>
 <script>(function(){var b=document.getElementById("theme");function show(){var d=document.documentElement.getAttribute("data-theme")==="dark";b.textContent=d?"☀️":"🌙";}
 b.addEventListener("click",function(){var d=document.documentElement.getAttribute("data-theme")==="dark";try{localStorage.setItem("sdp-design",d?"light":"dark")}catch(e){}sdpApply();show();});show();})();</script>
+<script>// Auf- und Zugeklappt merken; Sprung über die Navigation klappt das Ziel auf.
+(function(){var all=document.querySelectorAll("main details.sec[id]"),z={};try{z=JSON.parse(localStorage.getItem("fm-zu"))||{}}catch(e){}
+all.forEach(function(d){if(d.id in z)d.open=!z[d.id];d.addEventListener("toggle",function(){z[d.id]=!d.open;try{localStorage.setItem("fm-zu",JSON.stringify(z))}catch(e){}if(d.open)window.dispatchEvent(new Event("resize"))})});
+document.querySelectorAll('nav.main a[href^="#"]').forEach(function(a){a.addEventListener("click",function(){var d=document.getElementById(a.getAttribute("href").slice(1));if(d&&d.tagName==="DETAILS")d.open=true})});
+var b=document.createElement("button");b.type="button";b.className="chip";b.textContent="Alle ein-/ausklappen";b.addEventListener("click",function(){var auf=[].some.call(all,function(d){return d.open});all.forEach(function(d){d.open=!auf})});document.querySelector(".tools").insertBefore(b,document.getElementById("saved"));})();</script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>
