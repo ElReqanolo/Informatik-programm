@@ -1,0 +1,201 @@
+// Projektseite: Formulare für P0/P1, Datenanalyse-Tabelle, Selbstcheck, Export/Import.
+// Alles liegt in localStorage unter KEY; der Racket-Code zusätzlich unter CODE_KEY.
+(function () {
+  "use strict";
+  var KEY = "fm-projekt", CODE_KEY = "fm-projekt-code";
+  var ARTEN = ["Zahl", "Zeichenkette", "Wahrheitswert", "Aufzählung", "zusammengesetzt", "gemischt", "Liste"];
+  var FRAGEN = ["–", "Frage 0", "Frage 1", "beide"];
+  var KRIT = [
+    ["P0.0", "Wie sinnvoll ist Frage 0?", 3], ["P0.1", "Wie sinnvoll ist Frage 1?", 3],
+    ["P0.3", "Wie relevant ist Frage 0 im Kontext von FM?", 3], ["P0.4", "Wie relevant ist Frage 1 im Kontext von FM?", 3],
+    ["P1.0", "Ausdrucksstärke der gewählten Daten", 5], ["P1.1", "Daten aus Informationen korrekt abgeleitet", 5],
+    ["P2.1", "Sinnvolle Repräsentation: zusammengesetzte Daten", 5], ["P2.2", "Sinnvolle Repräsentation: gemischte Daten", 5],
+    ["P2.3", "Sinnvolle Repräsentation: Aufzählungen", 5],
+    ["P3.1", "Zusammengesetzte Daten enthalten?", 2], ["P3.2", "Gemischte Daten enthalten?", 2], ["P3.3", "Aufzählung enthalten?", 2],
+    ["P3.5.0", "Zwei Gebäude?", 2], ["P3.5.1", "Gebäude angemessen modelliert?", 8],
+    ["P3.6.0", "Programm läuft fehlerfrei", 5], ["P3.6.1", "Programm liefert erwartete Antworten", 5],
+    ["P3.6.2", "Programm hält sich an Konstruktionsanleitung", 6],
+    ["GP0", "Zusammenspiel der Gruppe", 3], ["GP1", "Präsentation (15 Minuten)", 4], ["GP2", "Arbeitsaufteilung in der Gruppe", 4],
+    ["V0–V2", "Verständnisfragen an einzelne Gruppenmitglieder", 20]
+  ];
+  var VORLAGE = [
+    "; P1 – Datendefinitionen (BEISPIEL – durch eure eigenen ersetzen)",
+    "",
+    "; Aufzählung: Der Zustand eines Bauteils ist einer der folgenden:",
+    "; - \"gut\"  - \"mittel\"  - \"sanierungsbeduerftig\"",
+    "(define zustand",
+    "  (signature (enum \"gut\" \"mittel\" \"sanierungsbeduerftig\")))",
+    "",
+    "; Gemischte Daten: Eine Heizung ist eins der folgenden:",
+    "; - eine Gasheizung (Verbrauch in kWh pro Jahr)",
+    "; - eine Waermepumpe (Jahresarbeitszahl)",
+    "(define-record gasheizung",
+    "  make-gasheizung",
+    "  gasheizung?",
+    "  (gasheizung-verbrauch real))",
+    "",
+    "(define-record waermepumpe",
+    "  make-waermepumpe",
+    "  waermepumpe?",
+    "  (waermepumpe-jaz real))",
+    "",
+    "(define heizung",
+    "  (signature (mixed gasheizung waermepumpe)))",
+    "",
+    "; Zusammengesetzte Daten: Ein Gebaeude hat",
+    "; - einen Namen (string)",
+    "; - eine Nettogrundflaeche in m² (real)",
+    "; - einen Zustand der Fassade (zustand)",
+    "; - eine Heizung (heizung)",
+    "(define-record gebaeude",
+    "  make-gebaeude",
+    "  gebaeude?",
+    "  (gebaeude-name string)",
+    "  (gebaeude-flaeche real)",
+    "  (gebaeude-fassade zustand)",
+    "  (gebaeude-heizung heizung))",
+    "",
+    "; Beispiele",
+    "(define gebaeude-a",
+    "  (make-gebaeude \"Gebaeude A\" 2400 \"mittel\" (make-gasheizung 180000)))",
+    "(define gebaeude-b",
+    "  (make-gebaeude \"Gebaeude B\" 1800 \"gut\" (make-waermepumpe 3.8)))",
+    "",
+    "(check-expect (gebaeude-flaeche gebaeude-a) 2400)",
+    "(check-expect (waermepumpe? (gebaeude-heizung gebaeude-b)) #t)",
+    ""
+  ].join("\n");
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+  var st = load();
+  if (!st.rows) st.rows = [{}, {}, {}];
+  if (!st.krit) st.krit = {};
+  var savedEl = document.getElementById("saved"), t;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); savedEl.textContent = "gespeichert ✓"; } catch (e) { savedEl.textContent = "Speichern nicht möglich!"; }
+    clearTimeout(t); t = setTimeout(function () { savedEl.textContent = ""; }, 1500);
+  }
+
+  // Einfache Felder
+  var fields = document.querySelectorAll("[data-k]");
+  function fillFields() { fields.forEach(function (el) { el.value = st[el.dataset.k] || ""; }); }
+  fields.forEach(function (el) { el.addEventListener("input", function () { st[el.dataset.k] = el.value; save(); }); });
+
+  // Datenanalyse-Tabelle
+  var tbody = document.querySelector("#analyse tbody");
+  function opts(list, cur) { return list.map(function (o) { return "<option" + (o === cur ? " selected" : "") + ">" + o + "</option>"; }).join(""); }
+  function renderRows() {
+    tbody.innerHTML = "";
+    st.rows.forEach(function (r, i) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = '<td><textarea data-c="info" aria-label="Information"></textarea></td><td><textarea data-c="daten" aria-label="Darstellung als Daten"></textarea></td>' +
+        '<td><select data-c="art" aria-label="Art"><option value="">–</option>' + opts(ARTEN, r.art) + '</select></td>' +
+        '<td><textarea data-c="bsp" aria-label="Beispiel"></textarea></td><td><select data-c="frage" aria-label="Für Frage">' + opts(FRAGEN, r.frage) + '</select></td>' +
+        '<td><button type="button" class="chip" title="Zeile löschen" aria-label="Zeile löschen">✕</button></td>';
+      tr.querySelectorAll("textarea").forEach(function (ta) { ta.value = r[ta.dataset.c] || ""; });
+      tr.querySelectorAll("textarea,select").forEach(function (el) { el.addEventListener("input", function () { r[el.dataset.c] = el.value; save(); }); });
+      tr.querySelector("button").addEventListener("click", function () { st.rows.splice(i, 1); renderRows(); save(); });
+      tbody.appendChild(tr);
+    });
+  }
+  document.getElementById("addrow").addEventListener("click", function () { st.rows.push({}); renderRows(); save(); });
+
+  // Bewertungs-Selbstcheck
+  var krit = document.getElementById("krit"), summe = document.getElementById("summe");
+  function renderKrit() {
+    krit.innerHTML = "";
+    KRIT.forEach(function (k) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + k[0] + "</td><td>" + k[1] + "</td><td>" + k[2] + '</td><td><input type="checkbox" aria-label="' + k[0] + ' erfüllt"></td>';
+      var cb = tr.querySelector("input"); cb.checked = !!st.krit[k[0]];
+      cb.addEventListener("change", function () { st.krit[k[0]] = cb.checked; save(); sum(); });
+      krit.appendChild(tr);
+    });
+    sum();
+  }
+  function sum() {
+    var p = 0; KRIT.forEach(function (k) { if (st.krit[k[0]]) p += k[2]; });
+    summe.innerHTML = "Abgehakt: <strong>" + p + " / 100 Punkte</strong> (bestanden ab 50)";
+  }
+
+  // Racket-Code: playground.js liest/schreibt "sdp-playground"; den Projektcode halten wir getrennt in CODE_KEY.
+  // shortcut: der Playground von „Racket lernen“ auf derselben Domain teilt sich "sdp-playground" – unser Code steht dort danach auch.
+  function code() { var c = localStorage.getItem(CODE_KEY); return c === null ? VORLAGE : c; }
+  try { localStorage.setItem("sdp-playground", code()); if (!localStorage.getItem("sdp-pg-level")) localStorage.setItem("sdp-pg-level", "vanilla"); } catch (e) {}
+
+  var checksEl = document.getElementById("checks");
+  function strip(c) { return c.replace(/;[^\n]*/g, "").replace(/"(?:[^"\\]|\\.)*"/g, '""'); }
+  function checks(c) {
+    var s = strip(c);
+    var list = [
+      ["zusammengesetzte Daten (define-record)", /\(define-record\b/.test(s)],
+      ["gemischte Daten (mixed)", /\(mixed\b/.test(s)],
+      ["Aufzählung (enum / one-of)", /\((enum|one-of)\b/.test(s)],
+      ["Tests (check-expect …)", /\(check-/.test(s)],
+      ["Kommentare / Kurzbeschreibungen", /;/.test(c)]
+    ];
+    checksEl.innerHTML = list.map(function (x) { return '<span class="' + (x[1] ? "ok" : "no") + '">' + (x[1] ? "✓ " : "✗ ") + x[0] + "</span>"; }).join("");
+  }
+
+  // Wird nach playground.js aufgerufen (Textarea existiert dann mit Editor).
+  window.projektNachPlayground = function () {
+    var ta = document.getElementById("pg-code");
+    checks(ta.value);
+    ta.addEventListener("input", function () { try { localStorage.setItem(CODE_KEY, ta.value); } catch (e) {} checks(ta.value); });
+  };
+  function setCode(c) {
+    var ta = document.getElementById("pg-code");
+    ta.value = c; ta.dispatchEvent(new Event("input"));
+    var run = document.getElementById("pg-run"); if (run) run.click();
+  }
+
+  // Export / Import
+  function download(name, text, type) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: type }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function fname(ext) { return "fm-projekt" + (st.thema ? "-" + st.thema.toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "") : "") + ext; }
+  document.getElementById("exp").addEventListener("click", function () {
+    download(fname(".json"), JSON.stringify({ projekt: st, code: code() }, null, 2), "application/json");
+  });
+  var impfile = document.getElementById("impfile");
+  document.getElementById("imp").addEventListener("click", function () { impfile.click(); });
+  impfile.addEventListener("change", function () {
+    var f = impfile.files[0]; if (!f) return;
+    f.text().then(function (txt) {
+      var d;
+      try { d = JSON.parse(txt); } catch (e) { alert("Die Datei ist keine gültige Export-Datei."); return; }
+      if (!d || typeof d.projekt !== "object" || !Array.isArray(d.projekt.rows)) { alert("Die Datei ist keine Export-Datei dieser Seite."); return; }
+      if (!confirm("Import überschreibt alles, was hier gerade steht. Fortfahren?")) return;
+      st = d.projekt; if (!st.krit) st.krit = {};
+      save(); fillFields(); renderRows(); renderKrit();
+      if (typeof d.code === "string") setCode(d.code);
+    });
+    impfile.value = "";
+  });
+  document.getElementById("rkt").addEventListener("click", function () {
+    download(fname(".rkt"), ";; Sprachebene in DrRacket: Schreibe Dein Programm!\n" + code(), "text/plain");
+  });
+  document.getElementById("md").addEventListener("click", function () {
+    var g = function (k) { return st[k] || "_(leer)_"; };
+    var cell = function (x) { return (x || "").replace(/\|/g, "\\|").replace(/\n/g, "<br>"); };
+    var md = "# " + (st.thema || "FM-Projekt") + "\n\n**Gebäudetypus:** " + g("typ") + "  \n**Gruppe:** " + g("gruppe") + "\n\n" +
+      "**Arbeitsaufteilung:**\n\n" + g("aufteilung") + "\n\n## P0 – Fragen\n\n" +
+      "### Frage 0: " + g("frage0") + "\n\n- **Sinnvoll im Thema:** " + g("frage0sinn") + "\n- **Relevanz für FM:** " + g("frage0fm") + "\n\n" +
+      "### Frage 1: " + g("frage1") + "\n\n- **Sinnvoll im Thema:** " + g("frage1sinn") + "\n- **Relevanz für FM:** " + g("frage1fm") + "\n\n" +
+      "## P1 – Datenanalyse\n\n| Information | Darstellung als Daten | Art | Beispiel | Für Frage |\n|---|---|---|---|---|\n" +
+      st.rows.map(function (r) { return "| " + [r.info, r.daten, r.art, r.bsp, r.frage].map(cell).join(" | ") + " |"; }).join("\n") +
+      "\n\n**Begründung:**\n\n" + g("begruendung") + "\n\n## P1 – Datendefinitionen in Racket\n\n```racket\n" + code() + "\n```\n";
+    download(fname(".md"), md, "text/markdown");
+  });
+  document.getElementById("reset").addEventListener("click", function () {
+    if (!confirm("Wirklich alles löschen (Fragen, Tabelle, Haken und Racket-Code)? Vorher am besten exportieren.")) return;
+    st = { rows: [{}, {}, {}], krit: {} }; save(); fillFields(); renderRows(); renderKrit();
+    try { localStorage.removeItem(CODE_KEY); } catch (e) {}
+    setCode(VORLAGE);
+  });
+
+  fillFields(); renderRows(); renderKrit();
+})();

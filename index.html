@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FM-Projekt · Informatik</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+<script>window.sdpApply=function(){try{var d=document.documentElement,g=function(k){return localStorage.getItem(k)},t=g('sdp-design'),a=g('sdp-accent'),f=g('sdp-font');d.setAttribute('data-theme',t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));if(a){d.setAttribute('data-acc','');d.style.setProperty('--acc',a)}else d.removeAttribute('data-acc');d.style.setProperty('--fs',f||1);if(g('sdp-pg-layout')==='stack')d.setAttribute('data-pg','stack');else d.removeAttribute('data-pg');if(g('sdp-motion')==='off')d.setAttribute('data-motion','off');else d.removeAttribute('data-motion')}catch(e){}};sdpApply();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sdpApply)}catch(e){}</script>
+<style>
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin:0 0 22px;box-shadow:var(--shadow)}
+.sec h2{margin:0 0 6px}
+.sec .hint{color:var(--muted);font-size:.93em;margin:0 0 12px;max-width:90ch}
+.fl{display:block;font-weight:700;margin:12px 0 4px}
+.fl small{font-weight:400;color:var(--muted)}
+.sec input[type=text],.sec textarea.f,.sec select.f{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--code-bg);color:var(--text);border-radius:8px;padding:8px 10px;font-size:1em}
+.sec textarea.f{min-height:70px;resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 18px}
+.frage{border-left:4px solid var(--accent);padding:2px 0 4px 14px;margin:16px 0}
+#analyse td{padding:4px}
+#analyse textarea,#analyse select{width:100%;box-sizing:border-box;border:1px solid transparent;background:transparent;color:var(--text);font:inherit;padding:6px;resize:vertical;min-height:38px}
+#analyse textarea:focus,#analyse select:focus{border-color:var(--line);background:var(--code-bg)}
+.checks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.checks span{border-radius:999px;padding:3px 12px;font-size:.9em;border:1px solid var(--line)}
+.checks .ok{color:var(--ok);border-color:var(--ok)}
+.checks .no{color:var(--red);border-color:var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;align-items:center}
+.tools .saved{color:var(--muted);font-size:.9em}
+#bewertung td:first-child{white-space:nowrap;font-family:var(--mono)}
+#bewertung td:nth-child(3){text-align:right;white-space:nowrap}
+.aufgabe p,.aufgabe li{max-width:95ch}
+@media print{header.top,.tools,.pg,.chip,button{display:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="inner">
+<a class="brand" href="index.html"><span class="lam">λ</span><span>FM-Projekt</span></a>
+<nav class="main"><a href="#aufgabe">Aufgabe</a><a href="#p0">P0 Fragen</a><a href="#p1">P1 Datenanalyse</a><a href="#racket">P1 Racket</a><a href="#bewertung">Bewertung</a></nav>
+</div></header>
+<main>
+<h1 class="page-title">Prüfungsprojekt Informatik – Facility Management</h1>
+<p class="lead">Hier bearbeitet ihr P0 und P1 direkt im Browser: Fragen formulieren, Datenanalyse ausfüllen und die Datendefinitionen in Racket programmieren und ausführen. Alles wird automatisch in diesem Browser gespeichert. Zum Austausch in der Gruppe: <strong>Exportieren</strong> und die Datei verschicken, dann <strong>Importieren</strong>.</p>
+
+<div class="tools">
+<button type="button" class="chip" id="exp">⬇ Exportieren (.json)</button>
+<button type="button" class="chip" id="imp">📂 Importieren</button>
+<input type="file" id="impfile" accept=".json,application/json" hidden>
+<button type="button" class="chip" id="md">📝 Als Markdown herunterladen</button>
+<button type="button" class="chip" id="rkt">⬇ Racket-Datei (.rkt)</button>
+<button type="button" class="chip" onclick="print()">🖨 Drucken</button>
+<button type="button" class="chip" id="reset">Alles zurücksetzen</button>
+<span class="saved" id="saved"></span>
+</div>
+
+<details class="loesung sec aufgabe" id="aufgabe"><summary><strong>Aufgabenstellung (Informatik_Gutekunst_Lenk)</strong></summary>
+<p><strong>P0:</strong> Formuliert zwei Fragen, die ihr mit dem Programm, das ihr entwickelt, beantworten wollt. Achtet darauf, dass diese Fragen innerhalb eures gewählten Themas sinnvoll sind. Achtet zudem darauf, dass diese Fragen im Kontext von Facility Management relevant sind.</p>
+<p><strong>P1:</strong> Wie lassen sich die Informationen rund um euer Thema als Daten repräsentieren, die ihr in eurem Programm verwenden könnt, um einerseits den Gebäudetypus eures Themas aus Sicht einer Facilitymanagerin möglichst gut zu repräsentieren und andererseits die Beantwortung eurer Fragen zuzulassen? Führt hierzu eine Datenanalyse wie im Buch durch.</p>
+<p>Entwickelt aus der vorangehenden Datenanalyse Datenstrukturen in Racket unter Verwendung von zusammengesetzten Daten, gemischten Daten und Aufzählungen. Wählt die Repräsentationen so, dass sie in Bezug auf die zu repräsentierenden Informationen und die Fragen, die ihr damit in der folgenden Aufgabe beantworten wollt, angemessen sind. Präsentiert euer Projekt angemessen innerhalb von 15 Minuten.</p>
+<p>Beachtet bei der Entwicklung folgende Vorgaben:</p>
+<ol><li>Verwendet mindestens einmal zusammengesetzte Daten.</li><li>Verwendet mindestens einmal gemischte Daten.</li><li>Verwendet mindestens eine Aufzählung.</li><li>(P2) Modelliert zwei konkrete Gebäude in Bezug auf euer gewähltes Thema.</li><li>(P3) Programmiert ein Programm, das eure drei Fragen beantwortet und dazu eure selbst entwickelten Datenstrukturen nutzt.</li></ol>
+<p>Maximal 100 Punkte, bestanden ab 50 Punkten. Die einzelnen Kriterien stehen unten unter <a href="#bewertung">Bewertung</a>.</p>
+</details>
+
+<section class="sec">
+<h2>Projekt</h2>
+<div class="grid2">
+<div><label class="fl" for="f-gruppe">Gruppenmitglieder</label><input type="text" id="f-gruppe" data-k="gruppe" placeholder="z. B. Name 1, Name 2, Name 3"></div>
+<div><label class="fl" for="f-thema">Thema</label><input type="text" id="f-thema" data-k="thema" placeholder="z. B. Energieeffizienz in Schulgebäuden"></div>
+<div><label class="fl" for="f-typ">Gebäudetypus</label><input type="text" id="f-typ" data-k="typ" placeholder="z. B. Schule, Krankenhaus, Bürogebäude"></div>
+</div>
+<label class="fl" for="f-aufteilung">Arbeitsaufteilung <small>(wer macht was – zählt bei GP2)</small></label>
+<textarea class="f" id="f-aufteilung" data-k="aufteilung"></textarea>
+</section>
+
+<section class="sec" id="p0">
+<h2>P0 – Zwei Fragen</h2>
+<p class="hint">Je Frage gibt es 3 Punkte für „sinnvoll im Thema“ und 3 Punkte für „relevant für FM“. Eine gute Frage lässt sich mit Daten über ein Gebäude <em>berechnen</em> (Zahl, Ja/Nein, Auswahl) und hilft einer Facilitymanagerin bei einer Entscheidung (Kosten, Wartung, Sicherheit, Flächen, Energie …).</p>
+<div class="frage">
+<label class="fl" for="f-f0">Frage 0</label><input type="text" id="f-f0" data-k="frage0">
+<div class="grid2">
+<div><label class="fl" for="f-f0s">Warum sinnvoll im Thema? <small>(P0.0)</small></label><textarea class="f" id="f-f0s" data-k="frage0sinn"></textarea></div>
+<div><label class="fl" for="f-f0r">Warum relevant für Facility Management? <small>(P0.3)</small></label><textarea class="f" id="f-f0r" data-k="frage0fm"></textarea></div>
+</div></div>
+<div class="frage">
+<label class="fl" for="f-f1">Frage 1</label><input type="text" id="f-f1" data-k="frage1">
+<div class="grid2">
+<div><label class="fl" for="f-f1s">Warum sinnvoll im Thema? <small>(P0.1)</small></label><textarea class="f" id="f-f1s" data-k="frage1sinn"></textarea></div>
+<div><label class="fl" for="f-f1r">Warum relevant für Facility Management? <small>(P0.4)</small></label><textarea class="f" id="f-f1r" data-k="frage1fm"></textarea></div>
+</div></div>
+</section>
+
+<section class="sec" id="p1">
+<h2>P1 – Datenanalyse</h2>
+<p class="hint">Wie im Buch: Erst die <strong>Informationen</strong> sammeln, die eine Facilitymanagerin über das Gebäude braucht, dann festlegen, wie sie als <strong>Daten</strong> dargestellt werden. Leitfragen: Besteht die Information aus mehreren Teilen? → <em>zusammengesetzte Daten</em> (<code>define-record</code>). Ist sie eins von mehreren <em>verschiedenartigen</em> Dingen? → <em>gemischte Daten</em> (<code>mixed</code>). Ist sie einer von festen Werten? → <em>Aufzählung</em> (<code>enum</code>). Sonst: Zahl, Zeichenkette, Wahrheitswert.</p>
+<table id="analyse"><thead><tr><th style="width:22%">Information (aus FM-Sicht)</th><th style="width:22%">Darstellung als Daten</th><th style="width:15%">Art</th><th style="width:20%">Beispiel</th><th style="width:13%">Für Frage</th><th></th></tr></thead><tbody></tbody></table>
+<button type="button" class="chip" id="addrow">+ Zeile</button>
+<label class="fl" for="f-begr">Begründung: Warum passt diese Repräsentation zum Gebäudetypus und zu euren Fragen? <small>(P1.0 Ausdrucksstärke, P1.1 korrekt abgeleitet)</small></label>
+<textarea class="f" id="f-begr" data-k="begruendung" style="min-height:110px"></textarea>
+</section>
+
+<section class="sec" id="racket">
+<h2>P1 – Datendefinitionen in Racket</h2>
+<p class="hint">Hier programmiert ihr die Datendefinitionen (Kurzbeschreibung als Kommentar, Signatur, Beispiele, Tests) – ausführen mit <strong>▶ Ausführen</strong> oder Strg+Enter. Die Vorlage ist nur ein Beispiel: ersetzt sie durch eure eigenen Daten aus der Tabelle oben. Sprachebene: „Schreibe Dein Programm!“. Im Zweifel gilt, was DrRacket sagt.</p>
+<div class="checks" id="checks"></div>
+<div class="pg">
+<div class="pg-left">
+<div class="pg-bar">
+<button type="button" id="pg-run" class="pg-run">▶ Ausführen</button><span class="kbd">Strg+Enter</span>
+<button type="button" id="pg-step" class="chip" title="Auswertung Schritt für Schritt ansehen – wie der Stepper in DrRacket">👣 Stepper</button>
+<select id="pg-level" aria-label="Sprachebene" title="Sprachebene wie in DrRacket unter Sprache → Sprache auswählen…"><option value="beginner">Schreibe Dein Programm! – Anfänger</option><option value="vanilla" selected>Schreibe Dein Programm!</option><option value="advanced">Schreibe Dein Programm! – fortgeschritten</option></select>
+<select id="pg-ex" aria-label="Beispiel laden"><option value="">Beispiel laden …</option></select>
+<button type="button" id="pg-share" class="chip">🔗 Link teilen</button>
+<button type="button" id="pg-dl" class="chip" title="Programm als .rkt-Datei speichern – lässt sich in DrRacket öffnen">⬇ Herunterladen</button>
+<button type="button" id="pg-open" class="chip" title="Eine .rkt-Datei von deinem Gerät in den Playground laden">📂 Öffnen</button>
+<button type="button" id="pg-img" class="chip" title="Ein Bild (PNG, JPG, GIF …) von deinem Gerät einfügen – wie Einfügen → Bild einfügen… in DrRacket">🖼 Bild einfügen</button>
+<input type="file" id="pg-imgfile" accept="image/*" hidden>
+<input type="file" id="pg-file" accept=".rkt,.scm,.txt,text/plain" hidden>
+<button type="button" id="pg-clear" class="chip">Leeren</button>
+<button type="button" id="pg-layout" class="chip" title="Code und Ausgabe nebeneinander oder untereinander (wie DrRacket) – auch unter Einstellungen">⇅ Untereinander</button>
+</div>
+<textarea id="pg-code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Racket-Code"></textarea>
+</div>
+<div class="pg-split" role="separator" aria-orientation="vertical" aria-label="Breite von Code und Ausgabe ändern" tabindex="0"></div>
+<div class="pg-right">
+<div class="pg-outhead">Ausgabe</div>
+<div id="pg-anim" hidden></div>
+<div id="pg-out" aria-live="polite"></div>
+<div class="pg-replrow"><span>&gt;</span><textarea id="pg-repl" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Ausdruck eintippen und Enter drücken, z. B. (* 6 7) – Umschalt+Enter für eine neue Zeile" aria-label="Ausdruck auswerten"></textarea></div>
+</div>
+</div>
+<div id="pg-stepper" class="st-overlay" hidden role="dialog" aria-modal="true" aria-label="Stepper">
+<div class="st-panel">
+<div class="st-head"><strong>👣 Stepper</strong><span class="st-form"></span><button type="button" class="chip st-close" aria-label="Stepper schließen">✕ Schließen</button></div>
+<div class="st-ctrl"><button type="button" class="chip st-first" title="Zum Anfang (Pos1)">⏮</button><button type="button" class="chip st-prev" title="Schritt zurück (←)">◀ Zurück</button><span class="st-pos"></span><button type="button" class="chip st-next" title="Nächster Schritt (→)">Weiter ▶</button><button type="button" class="chip st-last" title="Zum Ende (Ende)">⏭</button></div>
+<div class="st-note"></div>
+<div class="st-panes"><div><div class="st-label">vorher</div><pre class="st-before"></pre></div><div><div class="st-label">nachher</div><pre class="st-after"></pre></div></div>
+</div></div>
+
+</section>
+
+<section class="sec" id="bewertung">
+<h2>Bewertung – Selbstcheck</h2>
+<p class="hint">Hakt ab, was ihr erfüllt habt. Die Punkte zeigen, wo es sich lohnt, Zeit zu investieren. Für P0 und P1 sind die ersten Blöcke wichtig.</p>
+<table><thead><tr><th>Kriterium</th><th>Beschreibung</th><th>Punkte</th><th>✓</th></tr></thead><tbody id="krit"></tbody></table>
+<p id="summe"></p>
+</section>
+
+<script src="assets/js/projekt.js"></script>
+<script src="assets/js/racket.js"></script>
+<script src="assets/js/pruefer.js"></script>
+<script src="assets/js/editor.js"></script>
+<script src="assets/js/stepper.js"></script>
+<script src="assets/js/playground.js"></script>
+<script>window.projektNachPlayground && projektNachPlayground();</script>
+</main>
+<footer>Arbeitsseite für das Prüfungsprojekt · Racket-Playground aus <a href="https://elreqanolo.github.io/racket-lernen/">Racket lernen</a> · gespeichert nur in diesem Browser</footer>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
