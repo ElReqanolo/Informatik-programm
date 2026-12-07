@@ -30,7 +30,13 @@
 #bewertung td:nth-child(3){text-align:right;white-space:nowrap}
 .aufgabe p,.aufgabe li{max-width:95ch}
 [data-theme="dark"]{color-scheme:dark}
-@media print{header.top,.tools,.pg,.chip,button{display:none!important}}
+#report{display:none}
+@media print{body>*:not(main),main>*:not(#report){display:none!important}
+#report{display:block;color:#000;background:#fff;font-size:11pt}
+#report h1{font-size:18pt;margin:0 0 4px}#report h2{font-size:14pt;margin:18px 0 6px;break-after:avoid}
+#report table{background:#fff;width:100%;table-layout:fixed}#report th,#report td{border-color:#999;color:#000;background:#fff}
+#report pre{white-space:pre-wrap;font-family:var(--mono);font-size:9pt;border:1px solid #999;padding:8px;background:#fff;color:#000}
+#report .q{break-inside:avoid;margin:8px 0}}
 </style>
 </head>
 <body>
@@ -49,7 +55,7 @@
 <input type="file" id="impfile" accept=".json,application/json" hidden>
 <button type="button" class="chip" id="md">📝 Als Markdown herunterladen</button>
 <button type="button" class="chip" id="rkt">⬇ Racket-Datei (.rkt)</button>
-<button type="button" class="chip" onclick="print()">🖨 Drucken</button>
+<button type="button" class="chip" id="pdf" title="Öffnet den Druckdialog – dort „Als PDF speichern“ wählen">📄 PDF erstellen</button>
 <button type="button" class="chip" id="reset">Alles zurücksetzen</button>
 <span class="saved" id="saved"></span>
 </div>
@@ -147,6 +153,7 @@
 <p id="summe"></p>
 </section>
 
+<div id="report"></div>
 <script src="assets/js/projekt.js"></script>
 <script src="assets/js/racket.js"></script>
 <script src="assets/js/pruefer.js"></script>

@@ -199,3 +199,28 @@
 
   fillFields(); renderRows(); renderKrit();
 })();
+
+// PDF: Bericht mit Fragen, Tabelle und Code bauen, dann Druckdialog („Als PDF speichern“).
+(function () {
+  "use strict";
+  function esc(x) { return String(x || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }).replace(/\n/g, "<br>"); }
+  document.getElementById("pdf").addEventListener("click", function () {
+    var st = {}; try { st = JSON.parse(localStorage.getItem("fm-projekt")) || {}; } catch (e) {}
+    var code = document.getElementById("pg-code").value;
+    var frage = function (n) {
+      return '<div class="q"><h3>Frage ' + n + ": " + esc(st["frage" + n] || "–") + "</h3><p><strong>Sinnvoll im Thema:</strong> " + esc(st["frage" + n + "sinn"]) +
+        "</p><p><strong>Relevanz für Facility Management:</strong> " + esc(st["frage" + n + "fm"]) + "</p></div>";
+    };
+    var rows = (st.rows || []).filter(function (r) { return r.info || r.daten || r.art || r.bsp; });
+    document.getElementById("report").innerHTML =
+      "<h1>" + esc(st.thema || "FM-Projekt") + "</h1><p><strong>Gebäudetypus:</strong> " + esc(st.typ) + " · <strong>Gruppe:</strong> " + esc(st.gruppe) + "</p>" +
+      (st.aufteilung ? "<p><strong>Arbeitsaufteilung:</strong> " + esc(st.aufteilung) + "</p>" : "") +
+      "<h2>P0 – Fragen</h2>" + frage(0) + frage(1) +
+      "<h2>P1 – Datenanalyse</h2><table><thead><tr><th>Information</th><th>Darstellung als Daten</th><th>Art</th><th>Beispiel</th><th>Für Frage</th></tr></thead><tbody>" +
+      rows.map(function (r) { return "<tr><td>" + [r.info, r.daten, r.art, r.bsp, r.frage].map(esc).join("</td><td>") + "</td></tr>"; }).join("") + "</tbody></table>" +
+      (st.begruendung ? "<p><strong>Begründung:</strong> " + esc(st.begruendung) + "</p>" : "") +
+      "<h2>P1 – Datendefinitionen in Racket</h2><pre>" + esc(code).replace(/<br>/g, "\n") + "</pre>";
+    var t = document.title; document.title = st.thema ? "FM-Projekt – " + st.thema : t; // Dateiname-Vorschlag im PDF-Dialog
+    window.print(); document.title = t;
+  });
+})();
