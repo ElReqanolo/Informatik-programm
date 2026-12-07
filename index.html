@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FM-Projekt · Informatik</title>
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="icon" href="assets/favicon.svg?v=d8127916" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css?v=ad895fc4">
 <script>window.sdpApply=function(){try{var d=document.documentElement,g=function(k){return localStorage.getItem(k)},t=g('sdp-design'),a=g('sdp-accent'),f=g('sdp-font');d.setAttribute('data-theme',t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));if(a){d.setAttribute('data-acc','');d.style.setProperty('--acc',a)}else d.removeAttribute('data-acc');d.style.setProperty('--fs',f||1);if(g('sdp-pg-layout')==='stack')d.setAttribute('data-pg','stack');else d.removeAttribute('data-pg');if(g('sdp-motion')==='off')d.setAttribute('data-motion','off');else d.removeAttribute('data-motion')}catch(e){}};sdpApply();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',sdpApply)}catch(e){}</script>
 <style>
 .sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin:0 0 22px;box-shadow:var(--shadow)}
@@ -164,12 +164,12 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 </details>
 
 <div id="report"></div>
-<script src="assets/js/projekt.js"></script>
-<script src="assets/js/racket.js"></script>
-<script src="assets/js/pruefer.js"></script>
-<script src="assets/js/editor.js"></script>
-<script src="assets/js/stepper.js"></script>
-<script src="assets/js/playground.js"></script>
+<script src="assets/js/projekt.js?v=99930a5c"></script>
+<script src="assets/js/racket.js?v=2c3e1ef2"></script>
+<script src="assets/js/pruefer.js?v=0b9004e8"></script>
+<script src="assets/js/editor.js?v=93385a01"></script>
+<script src="assets/js/stepper.js?v=13c29c6a"></script>
+<script src="assets/js/playground.js?v=1dcc57fd"></script>
 <script>window.projektNachPlayground && projektNachPlayground();</script>
 </main>
 <footer>Arbeitsseite für das Prüfungsprojekt · Racket-Playground aus <a href="https://elreqanolo.github.io/racket-lernen/">Racket lernen</a> · gespeichert nur in diesem Browser</footer>
@@ -180,6 +180,6 @@ b.addEventListener("click",function(){var d=document.documentElement.getAttribut
 all.forEach(function(d){if(d.id in z)d.open=!z[d.id];d.addEventListener("toggle",function(){z[d.id]=!d.open;try{localStorage.setItem("fm-zu",JSON.stringify(z))}catch(e){}if(d.open)window.dispatchEvent(new Event("resize"))})});
 document.querySelectorAll('nav.main a[href^="#"]').forEach(function(a){a.addEventListener("click",function(){var d=document.getElementById(a.getAttribute("href").slice(1));if(d&&d.tagName==="DETAILS")d.open=true})});
 var b=document.createElement("button");b.type="button";b.className="chip";b.textContent="Alle ein-/ausklappen";b.addEventListener("click",function(){var auf=[].some.call(all,function(d){return d.open});all.forEach(function(d){d.open=!auf})});document.querySelector(".tools").insertBefore(b,document.getElementById("saved"));})();</script>
-<script src="assets/js/app.js"></script>
+<script src="assets/js/app.js?v=1733590f"></script>
 </body>
 </html>

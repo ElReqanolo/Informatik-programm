@@ -250,15 +250,19 @@
   }
   window.__fmLink = { packen: packen, entpacken: entpacken };
 
+  var grund = ""; // warum es keinen Kurzlink gab – wird am Knopf angezeigt
   // Kurzlink über is.gd (JSONP, kein Konto nötig); klappt das nicht, gibt es den langen Link.
   function kuerzen(url) {
     return new Promise(function (ok) {
       if (!/^https?:/.test(url) || url.length > 5000) return ok(url); // is.gd nimmt nur Web-Adressen bis 5000 Zeichen
       var cb = "__fmKurz" + Date.now(), sc = document.createElement("script");
       var fertig = function (u) { clearTimeout(t); delete window[cb]; sc.remove(); ok(u); };
-      var t = setTimeout(function () { fertig(url); }, 8000);
-      window[cb] = function (r) { fertig(r && typeof r.shorturl === "string" && /^https:\/\/is\.gd\//.test(r.shorturl) ? r.shorturl : url); };
-      sc.onerror = function () { fertig(url); };
+      var t = setTimeout(function () { grund = "is.gd antwortet nicht"; fertig(url); }, 8000);
+      window[cb] = function (r) {
+        if (r && typeof r.shorturl === "string" && /^https:\/\/is\.gd\//.test(r.shorturl)) return fertig(r.shorturl);
+        grund = "is.gd: " + (r && r.errormessage || "unbekannte Antwort"); fertig(url);
+      };
+      sc.onerror = function () { grund = "is.gd nicht erreichbar (Netz, Werbeblocker?)"; fertig(url); };
       sc.src = "https://is.gd/create.php?format=json&callback=" + cb + "&url=" + encodeURIComponent(url);
       document.head.appendChild(sc);
     });
@@ -267,10 +271,10 @@
 
   var btn = document.getElementById("share");
   btn.addEventListener("click", function () {
-    btn.textContent = "Link wird erstellt …";
+    btn.textContent = "Link wird erstellt …"; grund = "";
     packen(mine()).then(function (enc) { return kuerzen(location.origin + location.pathname + "#v=" + enc); }).then(function (url) {
       var kurz = url.length < 60;
-      var done = function () { btn.textContent = kurz ? "Kurzlink kopiert ✓" : "Link kopiert ✓ (lang)"; setTimeout(function () { btn.textContent = "🔗 Link teilen"; }, 2200); };
+      var done = function () { btn.textContent = kurz ? "Kurzlink kopiert ✓" : "Langer Link kopiert ✓" + (grund ? " – " + grund : ""); setTimeout(function () { btn.textContent = "🔗 Link teilen"; }, kurz ? 2200 : 6000); };
       var zeigen = function () { prompt("Link kopieren:", url); btn.textContent = "🔗 Link teilen"; };
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, zeigen); else zeigen();
     });
