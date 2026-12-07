@@ -225,9 +225,15 @@
       "<h2>P1 – Datenanalyse</h2><table><thead><tr><th>Information</th><th>Darstellung als Daten</th><th>Art</th><th>Beispiel</th><th>Für Frage</th></tr></thead><tbody>" +
       rows.map(function (r) { return "<tr><td>" + [r.info, r.daten, r.art, r.bsp, r.frage].map(esc).join("</td><td>") + "</td></tr>"; }).join("") + "</tbody></table>" +
       (st.begruendung ? "<p><strong>Begründung:</strong> " + esc(st.begruendung) + "</p>" : "") +
-      "<h2>P1 – Datendefinitionen in Racket</h2><pre>" + esc(d.code).replace(/<br>/g, "\n") + "</pre>";
+      "<h2>P1 – Datendefinitionen in Racket</h2><pre><code class=\"language-racket\">" + farbig(String(d.code || "")) + "</code></pre>";
   }
-  function drucken(thema) { var t = document.title; document.title = thema ? "FM-Projekt – " + thema : t; window.print(); document.title = t; }
+  // Gleiche Farben wie im Playground (editor.js); ohne Editor ungefärbt.
+  function farbig(c) { return window.RacketEditor ? window.RacketEditor.highlight(c, true) : esc(c).replace(/<br>/g, "\n"); }
+  // Fürs PDF kurz auf hell schalten, damit die Codefarben auf weißem Papier lesbar sind.
+  function drucken(thema) {
+    var t = document.title, h = document.documentElement; document.title = thema ? "FM-Projekt – " + thema : t;
+    h.setAttribute("data-theme", "light"); window.print(); document.title = t; if (window.sdpApply) sdpApply();
+  }
   document.getElementById("pdf").addEventListener("click", function () { var d = mine(); rep.innerHTML = bericht(d); drucken(d.projekt.thema); });
 
   function pipe(bytes, stream) { return new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer(); }
@@ -258,7 +264,9 @@
   var m = /^#v=([A-Za-z0-9_-]+)/.exec(location.hash);
   if (!m) return;
   document.body.classList.add("view");
-  entpacken(m[1]).then(function (d) {
+  // Erst nach dem Laden der Seite zeichnen: editor.js (Farben) wird nach dieser Datei geladen.
+  var geladen = new Promise(function (ok) { if (document.readyState === "complete") ok(); else window.addEventListener("load", ok); });
+  Promise.all([entpacken(m[1]), geladen]).then(function (x) { var d = x[0];
     if (!d || typeof d.projekt !== "object") throw new Error();
     rep.innerHTML = '<div class="viewbar"><span>👀 Geteiltes Projekt – nur Ansicht</span><button type="button" class="chip" id="v-pdf">📄 PDF erstellen</button>' +
       '<button type="button" class="chip" id="v-take">✎ In meine Seite übernehmen</button><a class="chip" href="' + location.pathname + '">Zur eigenen Seite</a></div>' + bericht(d);
