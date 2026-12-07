@@ -78,7 +78,8 @@
 
   // Einfache Felder
   var fields = document.querySelectorAll("[data-k]");
-  function fillFields() { fields.forEach(function (el) { el.value = st[el.dataset.k] || ""; }); }
+  function fillFields() { fields.forEach(function (el) { el.value = st[el.dataset.k] || ""; if (el.tagName === "TEXTAREA") grow.call(el); }); }
+  document.querySelectorAll("textarea.f").forEach(function (ta) { ta.addEventListener("input", grow); });
   fields.forEach(function (el) { el.addEventListener("input", function () { st[el.dataset.k] = el.value; save(); }); });
 
   // Datenanalyse-Tabelle
@@ -99,9 +100,9 @@
     });
     tbody.querySelectorAll("textarea").forEach(function (ta) { grow.call(ta); });
   }
-  // Textfelder der Tabelle wachsen mit dem Inhalt nach unten (kein Scrollen).
+  // Textfelder wachsen mit dem Inhalt nach unten (kein Scrollen).
   function grow() { this.style.height = "auto"; this.style.height = this.scrollHeight + this.offsetHeight - this.clientHeight + "px"; }
-  window.addEventListener("resize", function () { tbody.querySelectorAll("textarea").forEach(function (ta) { grow.call(ta); }); });
+  window.addEventListener("resize", function () { document.querySelectorAll("textarea.f, #analyse textarea").forEach(function (ta) { grow.call(ta); }); });
   document.getElementById("addrow").addEventListener("click", function () { st.rows.push({}); renderRows(); save(); });
 
   // Bewertungs-Selbstcheck
