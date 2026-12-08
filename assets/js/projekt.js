@@ -92,10 +92,25 @@
       tr.innerHTML = '<td><textarea data-c="info" aria-label="Information"></textarea></td><td><textarea data-c="daten" aria-label="Darstellung als Daten"></textarea></td>' +
         '<td><select data-c="art" aria-label="Art"><option value="">–</option>' + opts(ARTEN, r.art) + '</select></td>' +
         '<td><textarea data-c="bsp" aria-label="Beispiel"></textarea></td><td><select data-c="frage" aria-label="Für Frage">' + opts(FRAGEN, r.frage) + '</select></td>' +
-        '<td><button type="button" class="chip" title="Zeile löschen" aria-label="Zeile löschen">✕</button></td>';
+        '<td class="zug"><span class="griff" draggable="true" title="Ziehen zum Verschieben" aria-hidden="true">⠿</span>' +
+        '<button type="button" class="chip" data-m="-1" title="Nach oben" aria-label="Zeile nach oben">↑</button>' +
+        '<button type="button" class="chip" data-m="1" title="Nach unten" aria-label="Zeile nach unten">↓</button>' +
+        '<button type="button" class="chip" data-del title="Zeile löschen" aria-label="Zeile löschen">✕</button></td>';
       tr.querySelectorAll("textarea").forEach(function (ta) { ta.value = r[ta.dataset.c] || ""; ta.addEventListener("input", grow); });
       tr.querySelectorAll("textarea,select").forEach(function (el) { el.addEventListener("input", function () { r[el.dataset.c] = el.value; save(); }); });
-      tr.querySelector("button").addEventListener("click", function () { st.rows.splice(i, 1); renderRows(); save(); });
+      tr.querySelector("[data-del]").addEventListener("click", function () { st.rows.splice(i, 1); renderRows(); save(); });
+      tr.querySelectorAll("[data-m]").forEach(function (b) {
+        var j = i + Number(b.dataset.m);
+        if (j < 0 || j >= st.rows.length) { b.disabled = true; return; }
+        b.addEventListener("click", function () { move(i, j); var nb = tbody.rows[j].querySelector('[data-m="' + b.dataset.m + '"]'); (nb.disabled ? tbody.rows[j].querySelector("[data-m]:not([disabled])") : nb).focus(); });
+      });
+      // Ziehen am Griff (Maus); auf dem Handy gehen die Pfeile.
+      var griff = tr.querySelector(".griff");
+      griff.addEventListener("dragstart", function (e) { e.dataTransfer.setData("text/plain", String(i)); e.dataTransfer.setDragImage(tr, 0, 0); tr.classList.add("zieht"); });
+      griff.addEventListener("dragend", function () { tr.classList.remove("zieht"); });
+      tr.addEventListener("dragover", function (e) { e.preventDefault(); tr.classList.add("ziel"); });
+      tr.addEventListener("dragleave", function () { tr.classList.remove("ziel"); });
+      tr.addEventListener("drop", function (e) { e.preventDefault(); tr.classList.remove("ziel"); var von = Number(e.dataTransfer.getData("text/plain")); if (!isNaN(von) && von !== i) move(von, i); });
       tbody.appendChild(tr);
     });
     tbody.querySelectorAll("textarea").forEach(function (ta) { grow.call(ta); });
@@ -103,6 +118,7 @@
   // Textfelder wachsen mit dem Inhalt nach unten (kein Scrollen).
   function grow() { this.style.height = "auto"; this.style.height = this.scrollHeight + this.offsetHeight - this.clientHeight + "px"; }
   window.addEventListener("resize", function () { document.querySelectorAll("textarea.f, #analyse textarea").forEach(function (ta) { grow.call(ta); }); });
+  function move(von, nach) { st.rows.splice(nach, 0, st.rows.splice(von, 1)[0]); renderRows(); save(); }
   document.getElementById("addrow").addEventListener("click", function () { st.rows.push({}); renderRows(); save(); });
 
   // Bewertungs-Selbstcheck
