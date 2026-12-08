@@ -426,7 +426,8 @@
   // Kurzlink über is.gd (JSONP, kein Konto nötig); klappt das nicht, gibt es den langen Link.
   function kuerzen(url) {
     return new Promise(function (ok) {
-      if (!/^https?:/.test(url) || url.length > 5000) return ok(url); // is.gd nimmt nur Web-Adressen bis 5000 Zeichen
+      if (!/^https?:/.test(url)) { grund = "nur auf der Online-Seite möglich"; return ok(url); }
+      if (url.length > 5000) { grund = "zu viel Inhalt für is.gd (" + url.length + " von max. 5000 Zeichen)"; return ok(url); } // Grenze von is.gd
       var cb = "__fmKurz" + Date.now(), sc = document.createElement("script");
       var fertig = function (u) { clearTimeout(t); delete window[cb]; sc.remove(); ok(u); };
       var t = setTimeout(function () { grund = "is.gd antwortet nicht"; fertig(url); }, 8000);
