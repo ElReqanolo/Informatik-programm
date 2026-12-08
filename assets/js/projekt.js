@@ -66,26 +66,9 @@
     ""
   ].join("\n");
 
-  var VF = [
-    "Was sind zusammengesetzte Daten? Wo verwendet ihr sie und warum?",
-    "Was sind gemischte Daten? Wo verwendet ihr sie und warum?",
-    "Was ist eine Aufzählung? Wo verwendet ihr sie und warum?",
-    "Was ist der Unterschied zwischen zusammengesetzten und gemischten Daten?",
-    "Was macht define-record? Nennt Konstruktor, Prädikat und Selektoren eines eurer Records.",
-    "Was ist eine Signatur, und was passiert, wenn ein Wert nicht dazu passt?",
-    "Welche Schritte hat die Konstruktionsanleitung für eine Funktion?",
-    "Wozu dienen check-expect-Tests, und warum schreibt man sie vor dem Rumpf?",
-    "Wie sieht die Schablone für eine Funktion aus, die gemischte Daten verarbeitet?",
-    "Wie sieht die Schablone für eine Funktion aus, die zusammengesetzte Daten verarbeitet?",
-    "Wie verarbeitet ihr eine Liste (z. B. die Liste der Räume)?",
-    "Wie seid ihr von den Informationen zu den Daten gekommen (Datenanalyse)?",
-    "Warum habt ihr das Gebäude genau so dargestellt? Was habt ihr bewusst weggelassen?",
-    "Warum ist Frage 0 für Facility Management relevant?",
-    "Warum ist Frage 1 für Facility Management relevant?",
-    "Wie beantwortet euer Programm Frage 0? Welche Funktion, welches Ergebnis für die zwei Gebäude?",
-    "Wie beantwortet euer Programm Frage 1? Welche Funktion, welches Ergebnis für die zwei Gebäude?",
-    "Wie würdet ihr ein drittes Gebäude oder eine neue Raumart ergänzen?"
-  ];
+  var VF = window.FM_FRAGEN || []; // aus fragen.js
+  var FELD = { thema: "Thema", typ: "Gebäudetypus", begruendung: "Begründung", frage0: "Frage 0", frage1: "Frage 1", frage0fm: "Relevanz für FM", frage1fm: "Relevanz für FM",
+    antw0fn: "Funktion", antw1fn: "Funktion", antw0g1: "Gebäude 1", antw0g2: "Gebäude 2", antw1g1: "Gebäude 1", antw1g2: "Gebäude 2" };
   var PLAN = [["Einstieg: Thema und Gebäudetypus", 1], ["P0: unsere zwei Fragen", 2], ["P1: Datenanalyse", 3], ["P1: Datendefinitionen in Racket", 3],
     ["P2: die zwei Gebäude", 2], ["P3: Programm-Demo – Antworten auf die Fragen", 3], ["Fazit", 1]];
 
@@ -180,46 +163,84 @@
   }
   document.getElementById("addplan").addEventListener("click", function () { st.plan.push({ teil: "", wer: "", min: "" }); renderPlan(); save(); });
 
-  // Verständnisfragen: feste Fragen (Schlüssel = Nummer) und eigene (Schlüssel = "e" + Nummer)
+  // Verständnisfragen: feste aus fragen.js (Schlüssel = id) und eigene (Schlüssel = "e" + Nummer)
   var vfListe = document.getElementById("vf-liste"), vfStand = document.getElementById("vf-stand"), vfQuiz = document.getElementById("vf-quiz");
-  function alleVF() { return VF.map(function (q, i) { return { id: String(i), q: q }; }).concat(st.vfEigene.map(function (e, i) { return { id: "e" + e.n, q: e.q, eigen: i }; })); }
+  var vfFilter = "alle";
+  function alleVF() { return VF.concat(st.vfEigene.map(function (e, i) { return { id: "e" + e.n, g: "Eigene", q: e.q, eigen: i }; })); }
+  function sichtbar() { return alleVF().filter(function (f) { return vfFilter === "alle" || (vfFilter === "buch" ? /^Kapitel/.test(f.g) : f.g === (vfFilter === "projekt" ? "Projekt" : "Eigene")); }); }
+  function farbe(c) { return window.RacketEditor ? window.RacketEditor.highlight(c, true) : esc(c); }
+  // Musterantwort (Buch) bzw. das, was ihr auf der Seite dazu eingetragen habt (Projekt)
+  function hilfe(f) {
+    var h = "";
+    if (f.a) h += '<p class="muster">' + esc(f.a).replace(/\n/g, "<br>") + "</p>";
+    if (f.c) h += '<pre><code class="language-racket">' + farbe(f.c) + "</code></pre>";
+    var aus = (f.aus || []).filter(function (k) { return st[k]; }).map(function (k) { return "<li><strong>" + FELD[k] + ":</strong> " + esc(st[k]).replace(/\n/g, "<br>") + "</li>"; });
+    if (f.art !== undefined) st.rows.forEach(function (r) {
+      if ((r.info || r.daten) && (!f.art || r.art === f.art)) aus.push("<li>" + esc(r.info) + " → " + esc(r.daten) + (r.art ? " <em>(" + esc(r.art) + ")</em>" : "") + "</li>");
+    });
+    if (aus.length) h += "<p><strong>Aus eurer Seite:</strong></p><ul>" + aus.join("") + "</ul>";
+    if (!h) h = f.g === "Projekt" || f.g === "Eigene" ? "<p>Dazu gibt es keine Musterantwort – das müsst ihr aus eurem Projekt erklären können.</p>" : "";
+    return h;
+  }
   function renderVF() {
     vfListe.innerHTML = "";
-    alleVF().forEach(function (f) {
+    sichtbar().forEach(function (f) {
       var a = st.vf[f.id] || (st.vf[f.id] = {});
       var d = document.createElement("div"); d.className = "vf" + (a.ok ? " sitzt" : "");
-      d.innerHTML = '<div class="vf-kopf"><strong></strong><label><input type="checkbox"> sitzt</label>' + (f.eigen !== undefined ? '<button type="button" class="chip" aria-label="Frage löschen">✕</button>' : "") + "</div>" +
-        '<textarea class="f" aria-label="Antwort" placeholder="Antwort in eigenen Worten …"></textarea>';
+      d.innerHTML = '<div class="vf-kopf"><span class="vf-tag"></span><strong></strong><label><input type="checkbox"> sitzt</label>' + (f.eigen !== undefined ? '<button type="button" class="chip" aria-label="Frage löschen">✕</button>' : "") + "</div>" +
+        '<textarea class="f" aria-label="Eigene Antwort" placeholder="Eure Antwort in eigenen Worten …"></textarea>' +
+        '<details class="vf-hilfe"><summary>' + (f.a ? "Musterantwort zeigen" : "Hilfe aus eurer Seite zeigen") + "</summary><div></div></details>";
+      d.querySelector(".vf-tag").textContent = f.g;
       d.querySelector("strong").textContent = f.q;
-      var ta = d.querySelector("textarea"), cb = d.querySelector("input");
+      var ta = d.querySelector("textarea"), cb = d.querySelector("input"), det = d.querySelector("details");
       ta.value = a.antwort || ""; cb.checked = !!a.ok;
       ta.addEventListener("input", function () { a.antwort = ta.value; grow.call(ta); save(); });
       cb.addEventListener("change", function () { a.ok = cb.checked; d.classList.toggle("sitzt", cb.checked); save(); vfZahl(); });
+      det.addEventListener("toggle", function () { if (det.open) det.lastChild.innerHTML = hilfe(f); }); // erst beim Öffnen: zeigt den aktuellen Stand der Seite
       var del = d.querySelector("button");
       if (del) del.addEventListener("click", function () { st.vfEigene.splice(f.eigen, 1); delete st.vf[f.id]; renderVF(); save(); });
       vfListe.appendChild(d); grow.call(ta);
     });
     vfZahl();
   }
-  function vfZahl() { var l = alleVF(), n = l.filter(function (f) { return st.vf[f.id] && st.vf[f.id].ok; }).length; vfStand.textContent = n + " von " + l.length + " Fragen sitzen"; }
+  function vfZahl() {
+    var l = sichtbar(), n = l.filter(function (f) { return st.vf[f.id] && st.vf[f.id].ok; }).length;
+    vfStand.textContent = n + " von " + l.length + " Fragen sitzen";
+  }
+  document.querySelectorAll("#vf-filter [data-f]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      vfFilter = b.dataset.f; document.querySelectorAll("#vf-filter [data-f]").forEach(function (x) { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
+      vfQuiz.hidden = true; renderVF();
+    });
+  });
   document.getElementById("vf-add").addEventListener("click", function () {
     var inp = document.getElementById("vf-neu"), q = inp.value.trim(); if (!q) return;
     var n = st.vfEigene.reduce(function (m, e) { return Math.max(m, e.n + 1); }, 0);
     st.vfEigene.push({ n: n, q: q }); inp.value = ""; renderVF(); save();
   });
   document.getElementById("vf-neu").addEventListener("keydown", function (e) { if (e.key === "Enter") document.getElementById("vf-add").click(); });
-  document.getElementById("vf-los").addEventListener("click", function () {
-    var l = alleVF(), offen = l.filter(function (f) { return !(st.vf[f.id] && st.vf[f.id].ok); });
-    var f = (offen.length ? offen : l)[Math.floor(Math.random() * (offen.length || l.length))];
-    var a = st.vf[f.id] || {};
+  // Üben wie in der Prüfung: Frage → laut erklären → Antwort aufdecken → selbst bewerten
+  var zuletzt = null;
+  function quiz() {
+    var l = sichtbar(), offen = l.filter(function (f) { return !(st.vf[f.id] && st.vf[f.id].ok); });
+    if (!l.length) return;
+    var pool = offen.length > 1 ? offen.filter(function (f) { return f !== zuletzt; }) : offen.length ? offen : l;
+    var f = zuletzt = pool[Math.floor(Math.random() * pool.length)], a = st.vf[f.id] || (st.vf[f.id] = {});
     vfQuiz.hidden = false;
-    vfQuiz.innerHTML = "<strong></strong><p class=\"hint\">Erst laut erklären, dann vergleichen.</p>" +
-      '<button type="button" class="chip" id="vf-zeig">Antwort zeigen</button> <button type="button" class="chip" id="vf-weiter">Nächste 🎲</button><div class="antw" hidden></div>';
-    vfQuiz.querySelector("strong").textContent = f.q;
-    var antw = vfQuiz.querySelector(".antw"); antw.textContent = a.antwort || "(noch keine Antwort eingetragen)";
-    document.getElementById("vf-zeig").addEventListener("click", function () { antw.hidden = false; });
-    document.getElementById("vf-weiter").addEventListener("click", function () { document.getElementById("vf-los").click(); });
-  });
+    vfQuiz.innerHTML = '<div class="vf-tag"></div><strong class="vf-frage"></strong><p class="hint">' + (offen.length ? "Erst laut erklären, dann aufdecken." : "Alle Fragen sitzen – hier eine zur Wiederholung.") + "</p>" +
+      '<button type="button" class="chip" data-q="zeig">Antwort aufdecken</button><div class="antw" hidden></div>';
+    vfQuiz.querySelector(".vf-tag").textContent = f.g;
+    vfQuiz.querySelector(".vf-frage").textContent = f.q;
+    var antw = vfQuiz.querySelector(".antw");
+    vfQuiz.querySelector('[data-q="zeig"]').addEventListener("click", function () {
+      antw.innerHTML = hilfe(f) + (a.antwort ? "<p><strong>Eure Antwort:</strong></p><p>" + esc(a.antwort).replace(/\n/g, "<br>") + "</p>" : "") +
+        '<div class="tools"><button type="button" class="chip ok" data-q="ja">✓ Gewusst</button><button type="button" class="chip" data-q="nein">✗ Nochmal üben</button></div>';
+      antw.hidden = false; this.remove();
+      antw.querySelector('[data-q="ja"]').addEventListener("click", function () { a.ok = true; save(); renderVF(); quiz(); });
+      antw.querySelector('[data-q="nein"]').addEventListener("click", function () { a.ok = false; save(); renderVF(); quiz(); });
+    });
+  }
+  document.getElementById("vf-los").addEventListener("click", quiz);
 
   // Bewertungs-Selbstcheck
   var krit = document.getElementById("krit"), summe = document.getElementById("summe");
@@ -395,7 +416,7 @@
       vfBericht(st);
   }
   function vfBericht(st) {
-    var vf = st.vf || {}, l = (window.__fmVF || []).map(function (q, i) { return { id: String(i), q: q }; }).concat((st.vfEigene || []).map(function (e) { return { id: "e" + e.n, q: e.q }; }));
+    var vf = st.vf || {}, l = (window.__fmVF || []).concat((st.vfEigene || []).map(function (e) { return { id: "e" + e.n, q: e.q }; }));
     l = l.filter(function (f) { return vf[f.id] && vf[f.id].antwort; });
     return l.length ? "<h2>Verständnisfragen</h2>" + l.map(function (f) { return '<div class="q"><h3>' + esc(f.q) + (vf[f.id].ok ? " ✓" : "") + "</h3><p>" + esc(vf[f.id].antwort) + "</p></div>"; }).join("") : "";
   }
