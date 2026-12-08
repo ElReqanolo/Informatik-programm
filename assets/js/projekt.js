@@ -66,10 +66,41 @@
     ""
   ].join("\n");
 
+  var VF = [
+    "Was sind zusammengesetzte Daten? Wo verwendet ihr sie und warum?",
+    "Was sind gemischte Daten? Wo verwendet ihr sie und warum?",
+    "Was ist eine Aufzählung? Wo verwendet ihr sie und warum?",
+    "Was ist der Unterschied zwischen zusammengesetzten und gemischten Daten?",
+    "Was macht define-record? Nennt Konstruktor, Prädikat und Selektoren eines eurer Records.",
+    "Was ist eine Signatur, und was passiert, wenn ein Wert nicht dazu passt?",
+    "Welche Schritte hat die Konstruktionsanleitung für eine Funktion?",
+    "Wozu dienen check-expect-Tests, und warum schreibt man sie vor dem Rumpf?",
+    "Wie sieht die Schablone für eine Funktion aus, die gemischte Daten verarbeitet?",
+    "Wie sieht die Schablone für eine Funktion aus, die zusammengesetzte Daten verarbeitet?",
+    "Wie verarbeitet ihr eine Liste (z. B. die Liste der Räume)?",
+    "Wie seid ihr von den Informationen zu den Daten gekommen (Datenanalyse)?",
+    "Warum habt ihr das Gebäude genau so dargestellt? Was habt ihr bewusst weggelassen?",
+    "Warum ist Frage 0 für Facility Management relevant?",
+    "Warum ist Frage 1 für Facility Management relevant?",
+    "Wie beantwortet euer Programm Frage 0? Welche Funktion, welches Ergebnis für die zwei Gebäude?",
+    "Wie beantwortet euer Programm Frage 1? Welche Funktion, welches Ergebnis für die zwei Gebäude?",
+    "Wie würdet ihr ein drittes Gebäude oder eine neue Raumart ergänzen?"
+  ];
+  var PLAN = [["Einstieg: Thema und Gebäudetypus", 1], ["P0: unsere zwei Fragen", 2], ["P1: Datenanalyse", 3], ["P1: Datendefinitionen in Racket", 3],
+    ["P2: die zwei Gebäude", 2], ["P3: Programm-Demo – Antworten auf die Fragen", 3], ["Fazit", 1]];
+
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   var st = load();
   if (!st.rows) st.rows = [{}, {}, {}];
-  if (!st.krit) st.krit = {};
+  function defaults() {
+    if (!st.rows) st.rows = [{}, {}, {}];
+    if (!st.krit) st.krit = {};
+    if (!st.plan) st.plan = PLAN.map(function (x) { return { teil: x[0], wer: "", min: String(x[1]) }; });
+    if (!st.vf) st.vf = {};
+    if (!st.vfEigene) st.vfEigene = [];
+  }
+  defaults();
+  window.__fmVF = VF;
   var savedEl = document.getElementById("saved"), t;
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(st)); savedEl.textContent = "gespeichert ✓"; } catch (e) { savedEl.textContent = "Speichern nicht möglich!"; }
@@ -78,9 +109,11 @@
 
   // Einfache Felder
   var fields = document.querySelectorAll("[data-k]");
-  function fillFields() { fields.forEach(function (el) { el.value = st[el.dataset.k] || ""; if (el.tagName === "TEXTAREA") grow.call(el); }); }
+  function fillFields() { fields.forEach(function (el) { el.value = st[el.dataset.k] || ""; if (el.tagName === "TEXTAREA") grow.call(el); }); echo(); }
+  // Fragen bei P3 wiederholen, damit man sie beim Ausfüllen sieht.
+  function echo() { document.querySelectorAll("[data-echo]").forEach(function (e) { e.textContent = st[e.dataset.echo] ? "– " + st[e.dataset.echo] : ""; }); }
   document.querySelectorAll("textarea.f").forEach(function (ta) { ta.addEventListener("input", grow); });
-  fields.forEach(function (el) { el.addEventListener("input", function () { st[el.dataset.k] = el.value; save(); }); });
+  fields.forEach(function (el) { el.addEventListener("input", function () { st[el.dataset.k] = el.value; save(); echo(); if (el.dataset.k === "gebrec" && window.__fmChecks) window.__fmChecks(); }); });
 
   // Datenanalyse-Tabelle
   var tbody = document.querySelector("#analyse tbody");
@@ -121,6 +154,73 @@
   function move(von, nach) { st.rows.splice(nach, 0, st.rows.splice(von, 1)[0]); renderRows(); save(); }
   document.getElementById("addrow").addEventListener("click", function () { st.rows.push({}); renderRows(); save(); });
 
+  function esc(x) { return String(x || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  // Präsentationsplan
+  var plan = document.querySelector("#plan tbody"), plansum = document.getElementById("plansum");
+  function renderPlan() {
+    plan.innerHTML = "";
+    st.plan.forEach(function (r, i) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = '<td><input data-c="teil" aria-label="Teil"></td><td><input data-c="wer" aria-label="Wer" list="plan-wer"></td>' +
+        '<td><input data-c="min" type="number" min="0" step="0.5" aria-label="Minuten"></td><td><button type="button" class="chip" aria-label="Teil löschen">✕</button></td>';
+      tr.querySelectorAll("input").forEach(function (el) { el.value = r[el.dataset.c] || ""; el.addEventListener("input", function () { r[el.dataset.c] = el.value; save(); planSum(); }); });
+      tr.querySelector("button").addEventListener("click", function () { st.plan.splice(i, 1); renderPlan(); save(); });
+      plan.appendChild(tr);
+    });
+    // Vorschläge für „Wer“ aus den Gruppenmitgliedern
+    var dl = document.getElementById("plan-wer") || document.body.appendChild(Object.assign(document.createElement("datalist"), { id: "plan-wer" }));
+    dl.innerHTML = (st.gruppe || "").split(/[,;\n]+/).map(function (n) { return n.trim(); }).filter(Boolean).map(function (n) { return '<option value="' + esc(n) + '">'; }).join("");
+    planSum();
+  }
+  function planSum() {
+    var m = 0; st.plan.forEach(function (r) { m += parseFloat(r.min) || 0; });
+    plansum.textContent = "Summe: " + m + " von 15 Minuten" + (m > 15 ? " – zu lang!" : "");
+    plansum.className = m > 15 ? "zuviel" : "";
+  }
+  document.getElementById("addplan").addEventListener("click", function () { st.plan.push({ teil: "", wer: "", min: "" }); renderPlan(); save(); });
+
+  // Verständnisfragen: feste Fragen (Schlüssel = Nummer) und eigene (Schlüssel = "e" + Nummer)
+  var vfListe = document.getElementById("vf-liste"), vfStand = document.getElementById("vf-stand"), vfQuiz = document.getElementById("vf-quiz");
+  function alleVF() { return VF.map(function (q, i) { return { id: String(i), q: q }; }).concat(st.vfEigene.map(function (e, i) { return { id: "e" + e.n, q: e.q, eigen: i }; })); }
+  function renderVF() {
+    vfListe.innerHTML = "";
+    alleVF().forEach(function (f) {
+      var a = st.vf[f.id] || (st.vf[f.id] = {});
+      var d = document.createElement("div"); d.className = "vf" + (a.ok ? " sitzt" : "");
+      d.innerHTML = '<div class="vf-kopf"><strong></strong><label><input type="checkbox"> sitzt</label>' + (f.eigen !== undefined ? '<button type="button" class="chip" aria-label="Frage löschen">✕</button>' : "") + "</div>" +
+        '<textarea class="f" aria-label="Antwort" placeholder="Antwort in eigenen Worten …"></textarea>';
+      d.querySelector("strong").textContent = f.q;
+      var ta = d.querySelector("textarea"), cb = d.querySelector("input");
+      ta.value = a.antwort || ""; cb.checked = !!a.ok;
+      ta.addEventListener("input", function () { a.antwort = ta.value; grow.call(ta); save(); });
+      cb.addEventListener("change", function () { a.ok = cb.checked; d.classList.toggle("sitzt", cb.checked); save(); vfZahl(); });
+      var del = d.querySelector("button");
+      if (del) del.addEventListener("click", function () { st.vfEigene.splice(f.eigen, 1); delete st.vf[f.id]; renderVF(); save(); });
+      vfListe.appendChild(d); grow.call(ta);
+    });
+    vfZahl();
+  }
+  function vfZahl() { var l = alleVF(), n = l.filter(function (f) { return st.vf[f.id] && st.vf[f.id].ok; }).length; vfStand.textContent = n + " von " + l.length + " Fragen sitzen"; }
+  document.getElementById("vf-add").addEventListener("click", function () {
+    var inp = document.getElementById("vf-neu"), q = inp.value.trim(); if (!q) return;
+    var n = st.vfEigene.reduce(function (m, e) { return Math.max(m, e.n + 1); }, 0);
+    st.vfEigene.push({ n: n, q: q }); inp.value = ""; renderVF(); save();
+  });
+  document.getElementById("vf-neu").addEventListener("keydown", function (e) { if (e.key === "Enter") document.getElementById("vf-add").click(); });
+  document.getElementById("vf-los").addEventListener("click", function () {
+    var l = alleVF(), offen = l.filter(function (f) { return !(st.vf[f.id] && st.vf[f.id].ok); });
+    var f = (offen.length ? offen : l)[Math.floor(Math.random() * (offen.length || l.length))];
+    var a = st.vf[f.id] || {};
+    vfQuiz.hidden = false;
+    vfQuiz.innerHTML = "<strong></strong><p class=\"hint\">Erst laut erklären, dann vergleichen.</p>" +
+      '<button type="button" class="chip" id="vf-zeig">Antwort zeigen</button> <button type="button" class="chip" id="vf-weiter">Nächste 🎲</button><div class="antw" hidden></div>';
+    vfQuiz.querySelector("strong").textContent = f.q;
+    var antw = vfQuiz.querySelector(".antw"); antw.textContent = a.antwort || "(noch keine Antwort eingetragen)";
+    document.getElementById("vf-zeig").addEventListener("click", function () { antw.hidden = false; });
+    document.getElementById("vf-weiter").addEventListener("click", function () { document.getElementById("vf-los").click(); });
+  });
+
   // Bewertungs-Selbstcheck
   var krit = document.getElementById("krit"), summe = document.getElementById("summe");
   function renderKrit() {
@@ -145,18 +245,59 @@
   try { localStorage.setItem("sdp-playground", code()); if (!localStorage.getItem("sdp-pg-level")) localStorage.setItem("sdp-pg-level", "vanilla"); } catch (e) {}
 
   var checksEl = document.getElementById("checks");
-  function strip(c) { return c.replace(/;[^\n]*/g, "").replace(/"(?:[^"\\]|\\.)*"/g, '""'); }
+  // Kommentare und Zeichenketten durch Leerzeichen ersetzen (gleiche Länge), damit Stellen im Original passen.
+  function maske(c) {
+    var out = c.split(""), i = 0, n = c.length;
+    function leer(a, b) { for (var k = a; k < b; k++) if (out[k] !== "\n") out[k] = " "; }
+    while (i < n) {
+      if (c[i] === ";") { var e = c.indexOf("\n", i); if (e < 0) e = n; leer(i, e); i = e; }
+      else if (c[i] === "#" && c[i + 1] === "|") { var d = 1, j = i + 2; while (j < n && d) { if (c[j] === "|" && c[j + 1] === "#") { d--; j += 2; } else if (c[j] === "#" && c[j + 1] === "|") { d++; j += 2; } else j++; } leer(i, j); i = j; }
+      else if (c[i] === '"') { var j2 = i + 1; while (j2 < n && c[j2] !== '"') j2 += c[j2] === "\\" ? 2 : 1; leer(i + 1, Math.min(j2, n)); i = j2 + 1; }
+      else i++;
+    }
+    return out.join("");
+  }
+  // Ende des Ausdrucks, der bei Klammer i beginnt
+  function formEnde(m, i) { var d = 0; for (var k = i; k < m.length; k++) { if ("([".indexOf(m[k]) >= 0) d++; else if (")]".indexOf(m[k]) >= 0 && --d === 0) return k + 1; } return m.length; }
+  function rx(name) { return name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  function analyse(c) {
+    var m = maske(c), fns = [], re = /\(define\s+(?:\(([^\s()\[\]]+)|([^\s()\[\]]+)\s+\(lambda\b)/g, x;
+    var tests = []; var tr = /\(check-[\w-]+/g;
+    while ((x = tr.exec(m))) tests.push(m.slice(x.index, formEnde(m, x.index)));
+    while ((x = re.exec(m))) {
+      var name = x[1] || x[2], sig = m.search(new RegExp("\\(:\\s+" + rx(name) + "[\\s)]"));
+      var pos = sig >= 0 && sig < x.index ? sig : x.index;
+      var davor = c.slice(0, pos).replace(/\s+$/, ""), zeile = davor.slice(davor.lastIndexOf("\n") + 1).trim();
+      var aufruf = new RegExp("\\(" + rx(name) + "[\\s)]");
+      fns.push({ name: name, sig: sig >= 0, beschr: /^;/.test(zeile) || /\|#$/.test(davor), test: tests.some(function (t) { return aufruf.test(t); }) });
+    }
+    var recs = [], rr = /\(define-record\s+(?:\(\s*)?([^\s()\[\]]+)[^\n]*?\s+([^\s()\[\]]+)/g;
+    while ((x = rr.exec(m))) {
+      var konst = x[2], anz = (m.match(new RegExp("\\(define\\s+[^\\s()\\[\\]]+\\s+\\(" + rx(konst) + "[\\s)]", "g")) || []).length;
+      recs.push({ name: x[1], konst: konst, anz: anz });
+    }
+    return { m: m, fns: fns, recs: recs };
+  }
+  window.__fmAnalyse = analyse;
+
+  var checksEl = document.getElementById("checks"), anlEl = document.getElementById("anleitung");
   function checks(c) {
-    var s = strip(c);
+    var a = analyse(c), s = a.m, rec = (st.gebrec || "").trim();
+    var geb = rec && a.recs.filter(function (r) { return r.name === rec; })[0];
     var list = [
       ["zusammengesetzte Daten (define-record)", /\(define-record\b/.test(s)],
       ["gemischte Daten (mixed)", /\(mixed\b/.test(s)],
       ["Aufzählung (enum / one-of)", /\((enum|one-of)\b/.test(s)],
       ["Tests (check-expect …)", /\(check-/.test(s)],
-      ["Kommentare / Kurzbeschreibungen", /;/.test(c)]
+      [!rec ? "zwei Gebäude? (Record-Namen bei P2 eintragen)" : !geb ? "Record „" + rec + "“ nicht gefunden" : "zwei Gebäude (" + geb.konst + " ×" + geb.anz + ")", !!geb && geb.anz >= 2, !rec],
+      ["Konstruktionsanleitung bei allen Funktionen", a.fns.length > 0 && a.fns.every(function (f) { return f.sig && f.beschr && f.test; }), !a.fns.length]
     ];
-    checksEl.innerHTML = list.map(function (x) { return '<span class="' + (x[1] ? "ok" : "no") + '">' + (x[1] ? "✓ " : "✗ ") + x[0] + "</span>"; }).join("");
+    checksEl.innerHTML = list.map(function (x) { return '<span class="' + (x[2] ? "" : x[1] ? "ok" : "no") + '">' + (x[2] ? "? " : x[1] ? "✓ " : "✗ ") + esc(x[0]) + "</span>"; }).join("");
+    var j = function (b) { return b ? '<span class="ok">✓</span>' : '<span class="no">✗</span>'; };
+    anlEl.innerHTML = a.fns.length ? "<table><thead><tr><th>Funktion</th><th>Kurzbeschreibung (Kommentar davor)</th><th>Signatur <code>(: …)</code></th><th>Test, der sie aufruft</th></tr></thead><tbody>" +
+      a.fns.map(function (f) { return "<tr><td><code>" + esc(f.name) + "</code></td><td>" + j(f.beschr) + "</td><td>" + j(f.sig) + "</td><td>" + j(f.test) + "</td></tr>"; }).join("") + "</tbody></table>" : "";
   }
+  window.__fmChecks = function () { checks(document.getElementById("pg-code").value); };
 
   // Wird nach playground.js aufgerufen (Textarea existiert dann mit Editor).
   window.projektNachPlayground = function () {
@@ -190,8 +331,8 @@
       try { d = JSON.parse(txt); } catch (e) { alert("Die Datei ist keine gültige Export-Datei."); return; }
       if (!d || typeof d.projekt !== "object" || !Array.isArray(d.projekt.rows)) { alert("Die Datei ist keine Export-Datei dieser Seite."); return; }
       if (!confirm("Import überschreibt alles, was hier gerade steht. Fortfahren?")) return;
-      st = d.projekt; if (!st.krit) st.krit = {};
-      save(); fillFields(); renderRows(); renderKrit();
+      st = d.projekt; defaults();
+      save(); fillFields(); renderRows(); renderKrit(); renderPlan(); renderVF();
       if (typeof d.code === "string") setCode(d.code);
     });
     impfile.value = "";
@@ -208,17 +349,23 @@
       "### Frage 1: " + g("frage1") + "\n\n- **Sinnvoll im Thema:** " + g("frage1sinn") + "\n- **Relevanz für FM:** " + g("frage1fm") + "\n\n" +
       "## P1 – Datenanalyse\n\n| Information | Darstellung als Daten | Art | Beispiel | Für Frage |\n|---|---|---|---|---|\n" +
       st.rows.map(function (r) { return "| " + [r.info, r.daten, r.art, r.bsp, r.frage].map(cell).join(" | ") + " |"; }).join("\n") +
-      "\n\n**Begründung:**\n\n" + g("begruendung") + "\n\n## P1 – Datendefinitionen in Racket\n\n```racket\n" + code() + "\n```\n";
+      "\n\n**Begründung:**\n\n" + g("begruendung") +
+      "\n\n## P2 – Zwei Gebäude\n\n" + [1, 2].map(function (n) { return "### Gebäude " + n + ": " + g("geb" + n + "name") + " (`" + (st["geb" + n + "racket"] || "–") + "`)\n\n" + g("geb" + n + "beschr"); }).join("\n\n") +
+      "\n\n## P3 – Antworten auf die Fragen\n\n" + [0, 1].map(function (n) { return "### Frage " + n + ": " + g("frage" + n) + "\n\n- **Funktion:** " + g("antw" + n + "fn") + "\n- **Gebäude 1:** " + g("antw" + n + "g1") + "\n- **Gebäude 2:** " + g("antw" + n + "g2"); }).join("\n\n") +
+      "\n\n## Racket-Programm\n\n```racket\n" + code() + "\n```\n" +
+      "\n## Präsentationsplan\n\n| Teil | Wer | Minuten |\n|---|---|---|\n" + st.plan.map(function (r) { return "| " + [r.teil, r.wer, r.min].map(cell).join(" | ") + " |"; }).join("\n") +
+      "\n\n## Verständnisfragen\n\n" + alleVF().filter(function (f) { return st.vf[f.id] && st.vf[f.id].antwort; }).map(function (f) { return "**" + f.q + "**" + (st.vf[f.id].ok ? " ✓" : "") + "\n\n" + st.vf[f.id].antwort; }).join("\n\n") + "\n";
     download(fname(".md"), md, "text/markdown");
   });
   document.getElementById("reset").addEventListener("click", function () {
     if (!confirm("Wirklich alles löschen (Fragen, Tabelle, Haken und Racket-Code)? Vorher am besten exportieren.")) return;
-    st = { rows: [{}, {}, {}], krit: {} }; save(); fillFields(); renderRows(); renderKrit();
+    st = {}; defaults(); save(); fillFields(); renderRows(); renderKrit(); renderPlan(); renderVF();
     try { localStorage.removeItem(CODE_KEY); } catch (e) {}
     setCode(VORLAGE);
   });
 
-  fillFields(); renderRows(); renderKrit();
+  fillFields(); renderRows(); renderKrit(); renderPlan(); renderVF();
+  document.getElementById("f-gruppe").addEventListener("change", renderPlan);
 })();
 
 // Bericht (für PDF und geteilten Link): Fragen, Tabelle und Code.
@@ -241,7 +388,16 @@
       "<h2>P1 – Datenanalyse</h2><table><thead><tr><th>Information</th><th>Darstellung als Daten</th><th>Art</th><th>Beispiel</th><th>Für Frage</th></tr></thead><tbody>" +
       rows.map(function (r) { return "<tr><td>" + [r.info, r.daten, r.art, r.bsp, r.frage].map(esc).join("</td><td>") + "</td></tr>"; }).join("") + "</tbody></table>" +
       (st.begruendung ? "<p><strong>Begründung:</strong> " + esc(st.begruendung) + "</p>" : "") +
-      "<h2>P1 – Datendefinitionen in Racket</h2><pre><code class=\"language-racket\">" + farbig(String(d.code || "")) + "</code></pre>";
+      "<h2>P2 – Zwei Gebäude</h2>" + [1, 2].map(function (n) { return '<div class="q"><h3>Gebäude ' + n + ": " + esc(st["geb" + n + "name"] || "–") + (st["geb" + n + "racket"] ? " <code>" + esc(st["geb" + n + "racket"]) + "</code>" : "") + "</h3><p>" + esc(st["geb" + n + "beschr"]) + "</p></div>"; }).join("") +
+      "<h2>P3 – Antworten auf die Fragen</h2>" + [0, 1].map(function (n) { return '<div class="q"><h3>Frage ' + n + ": " + esc(st["frage" + n] || "–") + "</h3><p><strong>Funktion:</strong> " + esc(st["antw" + n + "fn"]) + "</p><p><strong>Gebäude 1:</strong> " + esc(st["antw" + n + "g1"]) + "</p><p><strong>Gebäude 2:</strong> " + esc(st["antw" + n + "g2"]) + "</p></div>"; }).join("") +
+      "<h2>Racket-Programm</h2><pre><code class=\"language-racket\">" + farbig(String(d.code || "")) + "</code></pre>" +
+      ((st.plan || []).length ? "<h2>Präsentationsplan</h2><table><thead><tr><th>Teil</th><th>Wer</th><th>Minuten</th></tr></thead><tbody>" + st.plan.map(function (r) { return "<tr><td>" + [r.teil, r.wer, r.min].map(esc).join("</td><td>") + "</td></tr>"; }).join("") + "</tbody></table>" : "") +
+      vfBericht(st);
+  }
+  function vfBericht(st) {
+    var vf = st.vf || {}, l = (window.__fmVF || []).map(function (q, i) { return { id: String(i), q: q }; }).concat((st.vfEigene || []).map(function (e) { return { id: "e" + e.n, q: e.q }; }));
+    l = l.filter(function (f) { return vf[f.id] && vf[f.id].antwort; });
+    return l.length ? "<h2>Verständnisfragen</h2>" + l.map(function (f) { return '<div class="q"><h3>' + esc(f.q) + (vf[f.id].ok ? " ✓" : "") + "</h3><p>" + esc(vf[f.id].antwort) + "</p></div>"; }).join("") : "";
   }
   // Gleiche Farben wie im Playground (editor.js); ohne Editor ungefärbt.
   function farbig(c) { return window.RacketEditor ? window.RacketEditor.highlight(c, true) : esc(c).replace(/<br>/g, "\n"); }

@@ -30,6 +30,20 @@
 .checks .no{color:var(--red);border-color:var(--red)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px;align-items:center}
 .tools .saved{color:var(--muted);font-size:.9em}
+#anleitung table{display:table;width:100%;margin:0 0 12px}#anleitung td,#anleitung th{padding:5px 8px}
+#anleitung .ok{color:var(--ok)}#anleitung .no{color:var(--red)}
+#plan{display:table;width:100%;table-layout:fixed}#plan td{padding:4px}
+#plan input{width:100%;box-sizing:border-box;border:1px solid transparent;background:transparent;color:var(--text);font:inherit;padding:6px}
+#plan input:focus{border-color:var(--line);background:var(--code-bg)}
+#plansum.zuviel{color:var(--red);font-weight:700}
+.vf{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px}
+.vf.sitzt{border-left:4px solid var(--ok)}
+.vf-kopf{display:flex;gap:10px;align-items:flex-start}.vf-kopf strong{flex:1}
+.vf-kopf label{white-space:nowrap;font-size:.9em;color:var(--muted)}
+.vf textarea.f{min-height:44px;margin-top:6px}
+#vf-quiz{border:2px solid var(--accent);border-radius:var(--radius);padding:14px 16px;margin:0 0 14px}
+#vf-quiz .antw{white-space:pre-wrap;margin:8px 0 0;color:var(--muted)}
+.fecho{color:var(--muted)}
 #bewertung td:first-child{white-space:nowrap;font-family:var(--mono)}
 #bewertung td:nth-child(3){text-align:right;white-space:nowrap}
 .aufgabe p,.aufgabe li{max-width:95ch}
@@ -59,7 +73,7 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 <body>
 <header class="top"><div class="inner">
 <a class="brand" href="index.html"><span class="lam">λ</span><span>FM-Projekt</span></a>
-<nav class="main"><a href="#aufgabe">Aufgabe</a><a href="#p0">P0 Fragen</a><a href="#p1">P1 Datenanalyse</a><a href="#racket">P1 Racket</a><a href="#bewertung">Bewertung</a></nav>
+<nav class="main"><a href="#aufgabe">Aufgabe</a><a href="#p0">P0 Fragen</a><a href="#p1">P1 Datenanalyse</a><a href="#racket">Racket</a><a href="#p2">P2/P3</a><a href="#praes">Präsentation</a><a href="#vf">Verständnis</a><a href="#bewertung">Bewertung</a></nav>
 <button type="button" class="setbtn" id="theme" title="Hell / Dunkel umschalten" aria-label="Hell / Dunkel umschalten">🌙</button>
 </div></header>
 <main>
@@ -121,9 +135,10 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 <textarea class="f" id="f-begr" data-k="begruendung" style="min-height:110px"></textarea>
 </details>
 
-<details class="sec klapp" id="racket" open><summary><h2>P1 – Datendefinitionen in Racket</h2></summary>
-<p class="hint">Hier programmiert ihr die Datendefinitionen (Kurzbeschreibung als Kommentar, Signatur, Beispiele, Tests) – ausführen mit <strong>▶ Ausführen</strong> oder Strg+Enter. Die Vorlage ist nur ein Beispiel: ersetzt sie durch eure eigenen Daten aus der Tabelle oben. Sprachebene: „Schreibe Dein Programm!“. Im Zweifel gilt, was DrRacket sagt.</p>
+<details class="sec klapp" id="racket" open><summary><h2>Racket-Programm (P1–P3)</h2></summary>
+<p class="hint">Hier programmiert ihr alles: die Datendefinitionen (P1), die zwei Gebäude (P2) und die Funktionen, die eure Fragen beantworten (P3) – jeweils mit Kurzbeschreibung als Kommentar, Signatur, Tests – ausführen mit <strong>▶ Ausführen</strong> oder Strg+Enter. Die Vorlage ist nur ein Beispiel: ersetzt sie durch eure eigenen Daten aus der Tabelle oben. Sprachebene: „Schreibe Dein Programm!“. Im Zweifel gilt, was DrRacket sagt.</p>
 <div class="checks" id="checks"></div>
+<div id="anleitung"></div>
 <div class="pg">
 <div class="pg-left">
 <div class="pg-bar">
@@ -160,6 +175,47 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 
 </details>
 
+<details class="sec klapp" id="p2" open><summary><h2>P2 – Zwei Gebäude &amp; P3 – Antworten</h2></summary>
+<p class="hint">P2: Beschreibt die zwei konkreten Gebäude und tragt ein, wie sie im Racket-Code heißen. P3: Für jede Frage – welche Funktion beantwortet sie und was soll für jedes Gebäude herauskommen? Diese erwarteten Antworten gehören auch als <code>check-expect</code> in den Code (P3.6.1).</p>
+<label class="fl" for="f-gebrec">Name des Gebäude-Records im Code <small>(z. B. <code>turnhalle</code> – dann zählt die Seite oben, wie viele Gebäude definiert sind)</small></label>
+<input type="text" id="f-gebrec" data-k="gebrec" placeholder="z. B. turnhalle">
+<div class="grid2">
+<div class="frage"><strong>Gebäude 1</strong>
+<label class="fl" for="f-g1n">Name / Ort</label><input type="text" id="f-g1n" data-k="geb1name">
+<label class="fl" for="f-g1r">Name im Racket-Code</label><input type="text" id="f-g1r" data-k="geb1racket" placeholder="z. B. halle-1">
+<label class="fl" for="f-g1b">Was macht es aus FM-Sicht aus? <small>(P3.5.1)</small></label><textarea class="f" id="f-g1b" data-k="geb1beschr"></textarea></div>
+<div class="frage"><strong>Gebäude 2</strong>
+<label class="fl" for="f-g2n">Name / Ort</label><input type="text" id="f-g2n" data-k="geb2name">
+<label class="fl" for="f-g2r">Name im Racket-Code</label><input type="text" id="f-g2r" data-k="geb2racket" placeholder="z. B. halle-2">
+<label class="fl" for="f-g2b">Was macht es aus FM-Sicht aus? <small>(P3.5.1)</small></label><textarea class="f" id="f-g2b" data-k="geb2beschr"></textarea></div>
+</div>
+<div class="grid2">
+<div class="frage"><strong>Frage 0</strong> <small class="fecho" data-echo="frage0"></small>
+<label class="fl" for="f-a0f">Funktion(en), die sie beantworten</label><input type="text" id="f-a0f" data-k="antw0fn" placeholder="z. B. gesperrte-geraete">
+<label class="fl" for="f-a01">Erwartete Antwort für Gebäude 1</label><textarea class="f" id="f-a01" data-k="antw0g1"></textarea>
+<label class="fl" for="f-a02">Erwartete Antwort für Gebäude 2</label><textarea class="f" id="f-a02" data-k="antw0g2"></textarea></div>
+<div class="frage"><strong>Frage 1</strong> <small class="fecho" data-echo="frage1"></small>
+<label class="fl" for="f-a1f">Funktion(en), die sie beantworten</label><input type="text" id="f-a1f" data-k="antw1fn" placeholder="z. B. reinigungskosten">
+<label class="fl" for="f-a11">Erwartete Antwort für Gebäude 1</label><textarea class="f" id="f-a11" data-k="antw1g1"></textarea>
+<label class="fl" for="f-a12">Erwartete Antwort für Gebäude 2</label><textarea class="f" id="f-a12" data-k="antw1g2"></textarea></div>
+</div>
+</details>
+
+<details class="sec klapp" id="praes" open><summary><h2>Präsentationsplan (15 Minuten)</h2></summary>
+<p class="hint">Wer zeigt was wie lange? Jedes Gruppenmitglied sollte einen Teil übernehmen (GP0–GP2). Plant etwas Puffer ein.</p>
+<table id="plan"><thead><tr><th>Teil</th><th style="width:28%">Wer</th><th style="width:110px">Minuten</th><th style="width:50px"></th></tr></thead><tbody></tbody></table>
+<button type="button" class="chip" id="addplan">+ Teil</button> <span id="plansum"></span>
+</details>
+
+<details class="sec klapp" id="vf" open><summary><h2>Verständnisfragen üben (20 Punkte)</h2></summary>
+<p class="hint">So ähnlich kann in der Prüfung jedes Gruppenmitglied einzeln gefragt werden. Schreibt eure Antwort in eigenen Worten auf und hakt „sitzt“ ab, wenn ihr sie ohne Nachlesen erklären könnt. Mit 🎲 übt ihr wie in der Prüfung.</p>
+<div class="tools"><button type="button" class="chip" id="vf-los">🎲 Zufallsfrage</button><span id="vf-stand"></span></div>
+<div id="vf-quiz" hidden></div>
+<div id="vf-liste"></div>
+<label class="fl" for="vf-neu">Eigene Frage hinzufügen</label>
+<div style="display:flex;gap:8px"><input type="text" id="vf-neu" placeholder="z. B. Warum ist der Bodenbelag eine Aufzählung?"><button type="button" class="chip" id="vf-add">+ Hinzufügen</button></div>
+</details>
+
 <details class="sec klapp" id="bewertung" open><summary><h2>Bewertung – Selbstcheck</h2></summary>
 <p class="hint">Hakt ab, was ihr erfüllt habt. Die Punkte zeigen, wo es sich lohnt, Zeit zu investieren. Für P0 und P1 sind die ersten Blöcke wichtig.</p>
 <table><thead><tr><th>Kriterium</th><th>Beschreibung</th><th>Punkte</th><th>✓</th></tr></thead><tbody id="krit"></tbody></table>
@@ -167,7 +223,7 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 </details>
 
 <div id="report"></div>
-<script src="assets/js/projekt.js?v=b6d68e18"></script>
+<script src="assets/js/projekt.js?v=159ba36c"></script>
 <script src="assets/js/racket.js?v=2c3e1ef2"></script>
 <script src="assets/js/pruefer.js?v=0b9004e8"></script>
 <script src="assets/js/editor.js?v=93385a01"></script>
