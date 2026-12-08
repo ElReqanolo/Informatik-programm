@@ -426,41 +426,83 @@
   // Kurzlink über is.gd (JSONP, kein Konto nötig); klappt das nicht, gibt es den langen Link.
   function kuerzen(url) {
     return new Promise(function (ok) {
-      if (!/^https?:/.test(url)) { grund = "nur auf der Online-Seite möglich"; return ok(url); }
-      if (url.length > 5000) { grund = "zu viel Inhalt für is.gd (" + url.length + " von max. 5000 Zeichen)"; return ok(url); } // Grenze von is.gd
+      if (!/^https?:/.test(url)) { grund += "nur auf der Online-Seite möglich"; return ok(url); }
+      if (url.length > 5000) { grund += "zu viel Inhalt für is.gd (" + url.length + " von max. 5000 Zeichen)"; return ok(url); } // Grenze von is.gd
       var cb = "__fmKurz" + Date.now(), sc = document.createElement("script");
       var fertig = function (u) { clearTimeout(t); delete window[cb]; sc.remove(); ok(u); };
-      var t = setTimeout(function () { grund = "is.gd antwortet nicht"; fertig(url); }, 8000);
+      var t = setTimeout(function () { grund += "is.gd antwortet nicht"; fertig(url); }, 8000);
       window[cb] = function (r) {
         if (r && typeof r.shorturl === "string" && /^https:\/\/is\.gd\//.test(r.shorturl)) return fertig(r.shorturl);
-        grund = "is.gd: " + (r && r.errormessage || "unbekannte Antwort"); fertig(url);
+        grund += "is.gd: " + (r && r.errormessage || "unbekannte Antwort"); fertig(url);
       };
-      sc.onerror = function () { grund = "is.gd nicht erreichbar (Netz, Werbeblocker?)"; fertig(url); };
+      sc.onerror = function () { grund += "is.gd nicht erreichbar (Netz, Werbeblocker?)"; fertig(url); };
       sc.src = "https://is.gd/create.php?format=json&callback=" + cb + "&url=" + encodeURIComponent(url);
       document.head.appendChild(sc);
     });
   }
   window.__fmLink.kuerzen = kuerzen;
 
+  // Kurzlink ohne Längengrenze: Projekt als geheimes Gist im GitHub-Konto speichern, Link #g=<id>.
+  // Der Token liegt nur im eigenen Browser (localStorage) und braucht nur die Berechtigung „Gists“.
+  var TOKEN = "fm-gh-token";
+  function gistSpeichern(d) {
+    var tok = localStorage.getItem(TOKEN);
+    if (!tok) return Promise.reject(new Error("kein Token"));
+    return fetch("https://api.github.com/gists", {
+      method: "POST", headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({ public: false, description: "FM-Projekt " + (d.projekt.thema || ""), files: { "fm-projekt.json": { content: JSON.stringify(d) } } })
+    }).then(function (r) {
+      if (r.status === 401) throw new Error("GitHub-Token ungültig oder abgelaufen");
+      if (!r.ok) throw new Error("GitHub antwortet " + r.status);
+      return r.json();
+    }).then(function (j) { if (!/^[0-9a-f]+$/.test(j.id || "")) throw new Error("unerwartete Antwort von GitHub"); return j.id; });
+  }
+  function gistLaden(id) {
+    return fetch("https://api.github.com/gists/" + id, { headers: { Accept: "application/vnd.github+json" } }).then(function (r) {
+      if (!r.ok) throw new Error(r.status === 403 ? "GitHub-Abrufgrenze erreicht – in einer Stunde nochmal versuchen" : "Projekt nicht gefunden");
+      return r.json();
+    }).then(function (j) {
+      var f = j.files && j.files["fm-projekt.json"];
+      if (!f) throw new Error("Projekt nicht gefunden");
+      return f.truncated ? fetch(f.raw_url).then(function (r) { return r.json(); }) : JSON.parse(f.content);
+    });
+  }
+  window.__fmLink.gistSpeichern = gistSpeichern;
+  document.getElementById("kurz-setup").addEventListener("click", function () {
+    var alt = localStorage.getItem(TOKEN);
+    var t = prompt((alt ? "Es ist schon ein Token gespeichert. Neuen eintragen (leer lassen = löschen):" : "GitHub-Token für kurze Links eintragen:") +
+      "\n\nSo bekommst du ihn: github.com → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. " +
+      "Bei „Account permissions“ nur „Gists: Read and write“ wählen. Der Token bleibt nur in diesem Browser.", "");
+    if (t === null) return;
+    t = t.trim();
+    if (!t) { localStorage.removeItem(TOKEN); alert("Token gelöscht."); return; }
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]+$/.test(t)) { alert("Das sieht nicht wie ein GitHub-Token aus (beginnt mit github_pat_ oder ghp_)."); return; }
+    localStorage.setItem(TOKEN, t); alert("Gespeichert. „🔗 Link teilen“ erstellt jetzt kurze Links.");
+  });
+
   var btn = document.getElementById("share");
   btn.addEventListener("click", function () {
     btn.textContent = "Link wird erstellt …"; grund = "";
-    packen(mine()).then(function (enc) { return kuerzen(location.origin + location.pathname + "#v=" + enc); }).then(function (url) {
-      var kurz = url.length < 60;
-      var done = function () { btn.textContent = kurz ? "Kurzlink kopiert ✓" : "Langer Link kopiert ✓" + (grund ? " – " + grund : ""); setTimeout(function () { btn.textContent = "🔗 Link teilen"; }, kurz ? 2200 : 6000); };
+    var basis = location.origin + location.pathname, d = mine();
+    gistSpeichern(d).then(function (id) { return basis + "#g=" + id; }, function (e) {
+      if (e.message !== "kein Token") grund = e.message + " – ";
+      return packen(d).then(function (enc) { return kuerzen(basis + "#v=" + enc); });
+    }).then(function (url) {
+      var kurz = url.length < 150;
+      var done = function () { btn.textContent = kurz ? "Kurzlink kopiert ✓" : "Langer Link kopiert ✓" + (grund ? " – " + grund : "") + (localStorage.getItem(TOKEN) ? "" : " – für kurze Links: ⚙ Kurzlink einrichten"); setTimeout(function () { btn.textContent = "🔗 Link teilen"; }, kurz ? 2200 : 9000); };
       var zeigen = function () { prompt("Link kopieren:", url); btn.textContent = "🔗 Link teilen"; };
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, zeigen); else zeigen();
     });
   });
 
   // Ansicht eines geteilten Links: nur der Bericht, nichts vom eigenen Stand wird verändert.
-  window.addEventListener("hashchange", function () { if (/^#v=/.test(location.hash) || document.body.classList.contains("view")) location.reload(); });
-  var m = /^#v=([A-Za-z0-9_-]+)/.exec(location.hash);
-  if (!m) return;
+  window.addEventListener("hashchange", function () { if (/^#[vg]=/.test(location.hash) || document.body.classList.contains("view")) location.reload(); });
+  var m = /^#v=([A-Za-z0-9_-]+)/.exec(location.hash), g = /^#g=([0-9a-f]+)/.exec(location.hash);
+  if (!m && !g) return;
   document.body.classList.add("view");
   // Erst nach dem Laden der Seite zeichnen: editor.js (Farben) wird nach dieser Datei geladen.
   var geladen = new Promise(function (ok) { if (document.readyState === "complete") ok(); else window.addEventListener("load", ok); });
-  Promise.all([entpacken(m[1]), geladen]).then(function (x) { var d = x[0];
+  Promise.all([m ? entpacken(m[1]) : gistLaden(g[1]), geladen]).then(function (x) { var d = x[0];
     if (!d || typeof d.projekt !== "object") throw new Error();
     rep.innerHTML = '<div class="viewbar"><span>👀 Geteiltes Projekt – nur Ansicht</span><button type="button" class="chip" id="v-pdf">📄 PDF erstellen</button>' +
       '<button type="button" class="chip" id="v-take">✎ In meine Seite übernehmen</button><a class="chip" href="' + location.pathname + '">Zur eigenen Seite</a></div>' + bericht(d);
@@ -470,5 +512,8 @@
       try { localStorage.setItem("fm-projekt", JSON.stringify(d.projekt)); localStorage.setItem("fm-projekt-code", String(d.code || "")); } catch (e) { alert("Speichern nicht möglich."); return; }
       location.href = location.pathname;
     });
-  }).catch(function () { rep.innerHTML = '<p>Dieser Link ist kaputt oder unvollständig. <a href="' + location.pathname + '">Zur eigenen Seite</a></p>'; });
+  }).catch(function (e) {
+    var warum = g ? (e && e.message) || "Projekt nicht gefunden" : "Der Link ist unvollständig – wahrscheinlich hat ihn der Messenger abgeschnitten. Lass dir einen Kurzlink schicken.";
+    rep.innerHTML = '<p>Das geteilte Projekt lässt sich nicht öffnen: ' + esc(warum) + ' <a href="' + location.pathname + '">Zur eigenen Seite</a></p>';
+  });
 })();
