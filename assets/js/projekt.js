@@ -188,15 +188,14 @@
       var a = st.vf[f.id] || (st.vf[f.id] = {});
       var d = document.createElement("div"); d.className = "vf" + (a.ok ? " sitzt" : "");
       d.innerHTML = '<div class="vf-kopf"><span class="vf-tag"></span><strong></strong><label><input type="checkbox"> sitzt</label>' + (f.eigen !== undefined ? '<button type="button" class="chip" aria-label="Frage löschen">✕</button>' : "") + "</div>" +
-        '<textarea class="f" aria-label="Eigene Antwort" placeholder="Eure Antwort in eigenen Worten …"></textarea>' +
-        '<details class="vf-hilfe"><summary>' + (f.a ? "Musterantwort zeigen" : "Hilfe aus eurer Seite zeigen") + "</summary><div></div></details>";
+        '<div class="vf-loesung"><div class="vf-ltitel">' + (f.a ? "Lösung" : "Lösung aus eurer Seite") + "</div>" + hilfe(f) + "</div>" +
+        '<textarea class="f" aria-label="Eigene Antwort" placeholder="Eigene Notizen / Antwort in eigenen Worten (optional) …"></textarea>';
       d.querySelector(".vf-tag").textContent = f.g;
       d.querySelector("strong").textContent = f.q;
-      var ta = d.querySelector("textarea"), cb = d.querySelector("input"), det = d.querySelector("details");
+      var ta = d.querySelector("textarea"), cb = d.querySelector("input");
       ta.value = a.antwort || ""; cb.checked = !!a.ok;
       ta.addEventListener("input", function () { a.antwort = ta.value; grow.call(ta); save(); });
       cb.addEventListener("change", function () { a.ok = cb.checked; d.classList.toggle("sitzt", cb.checked); save(); vfZahl(); });
-      det.addEventListener("toggle", function () { if (det.open) det.lastChild.innerHTML = hilfe(f); }); // erst beim Öffnen: zeigt den aktuellen Stand der Seite
       var del = d.querySelector("button");
       if (del) del.addEventListener("click", function () { st.vfEigene.splice(f.eigen, 1); delete st.vf[f.id]; renderVF(); save(); });
       vfListe.appendChild(d); grow.call(ta);
@@ -241,6 +240,14 @@
     });
   }
   document.getElementById("vf-los").addEventListener("click", quiz);
+  // Lösungen zum Selbsttest verdecken; gemerkt im Browser
+  var verdeckBtn = document.getElementById("vf-verdeck");
+  function verdeckt(an) { vfListe.classList.toggle("verdeckt", an); verdeckBtn.textContent = an ? "👁 Lösungen anzeigen" : "🙈 Lösungen ausblenden"; verdeckBtn.setAttribute("aria-pressed", an); }
+  verdeckt(localStorage.getItem("fm-vf-verdeckt") === "1");
+  verdeckBtn.addEventListener("click", function () { var an = !vfListe.classList.contains("verdeckt"); try { localStorage.setItem("fm-vf-verdeckt", an ? "1" : "0"); } catch (e) {} verdeckt(an); });
+  // Lösungen aus eurer Seite aktuell halten; nach dem Laden auch die Codefarben (editor.js kommt später)
+  document.getElementById("vf").addEventListener("toggle", function () { if (this.open) renderVF(); });
+  window.addEventListener("load", renderVF);
 
   // Bewertungs-Selbstcheck
   var krit = document.getElementById("krit"), summe = document.getElementById("summe");

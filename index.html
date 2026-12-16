@@ -45,8 +45,11 @@
 #vf-quiz .antw{margin:10px 0 0}
 #vf-quiz .vf-frage{display:block;font-size:1.1em;margin:4px 0}
 .vf-tag{font-size:.78em;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 8px;white-space:nowrap;display:inline-block}
-.vf-hilfe{margin-top:6px}.vf-hilfe>summary{cursor:pointer;color:var(--accent);font-size:.92em}
-.vf-hilfe pre,#vf-quiz pre{white-space:pre-wrap}
+.vf-loesung{margin:8px 0 4px;padding:8px 12px;border-left:3px solid var(--ok);background:var(--code-bg);border-radius:6px}
+.vf-loesung p{margin:4px 0}.vf-loesung ul{margin:4px 0;padding-left:20px}
+.vf-ltitel{font-size:.8em;font-weight:700;color:var(--ok);text-transform:uppercase;letter-spacing:.04em}
+#vf-liste.verdeckt .vf-loesung{display:none}
+.vf-loesung pre,#vf-quiz pre{white-space:pre-wrap;margin:6px 0}
 .chip.ok{border-color:var(--ok);color:var(--ok)}
 .fecho{color:var(--muted)}
 #bewertung td:first-child{white-space:nowrap;font-family:var(--mono)}
@@ -214,9 +217,9 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 </details>
 
 <details class="sec klapp" id="vf" open><summary><h2>Verständnisfragen üben (20 Punkte)</h2></summary>
-<p class="hint">In der Prüfung wird jedes Gruppenmitglied einzeln gefragt – zum Buch bis einschließlich Kapitel 4 und zu eurem Projekt. Zu den Buchfragen gibt es eine Musterantwort, bei den Projektfragen zeigt die Seite, was ihr dazu eingetragen habt. Mit 🎲 übt ihr wie in der Prüfung: Frage lesen, laut erklären, aufdecken, selbst bewerten.</p>
+<p class="hint">In der Prüfung wird jedes Gruppenmitglied einzeln gefragt – zum Buch bis einschließlich Kapitel 4 und zu eurem Projekt. Unter jeder Frage steht die Lösung – bei den Projektfragen aus dem, was ihr auf der Seite eingetragen habt. Zum Selbsttest könnt ihr die Lösungen ausblenden; mit 🎲 übt ihr wie in der Prüfung: Frage lesen, laut erklären, aufdecken, selbst bewerten.</p>
 <div class="tools" id="vf-filter"><button type="button" class="chip on" data-f="alle" aria-pressed="true">Alle</button><button type="button" class="chip" data-f="buch" aria-pressed="false">Buch Kapitel 1–4</button><button type="button" class="chip" data-f="projekt" aria-pressed="false">Euer Projekt</button><button type="button" class="chip" data-f="eigene" aria-pressed="false">Eigene</button></div>
-<div class="tools"><button type="button" class="chip" id="vf-los">🎲 Zufallsfrage üben</button><span id="vf-stand"></span></div>
+<div class="tools"><button type="button" class="chip" id="vf-los">🎲 Zufallsfrage üben</button><button type="button" class="chip" id="vf-verdeck" aria-pressed="false">🙈 Lösungen ausblenden</button><span id="vf-stand"></span></div>
 <div id="vf-quiz" hidden></div>
 <div id="vf-liste"></div>
 <label class="fl" for="vf-neu">Eigene Frage hinzufügen</label>
@@ -231,7 +234,7 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 
 <div id="report"></div>
 <script src="assets/js/fragen.js?v=0a94c5e8"></script>
-<script src="assets/js/projekt.js?v=81a2f48f"></script>
+<script src="assets/js/projekt.js?v=2697b03b"></script>
 <script src="assets/js/racket.js?v=2c3e1ef2"></script>
 <script src="assets/js/pruefer.js?v=0b9004e8"></script>
 <script src="assets/js/editor.js?v=93385a01"></script>
