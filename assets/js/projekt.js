@@ -249,6 +249,34 @@
   document.getElementById("vf").addEventListener("toggle", function () { if (this.open) renderVF(); });
   window.addEventListener("load", renderVF);
 
+  // Fragenkatalog: alle Fragen mit Lösung, nach Thema gruppiert, durchsuchbar
+  var katListe = document.getElementById("kat-liste"), katSuche = document.getElementById("kat-suche"), katZahl = document.getElementById("kat-zahl");
+  var GRUPPEN = ["Kapitel 1", "Kapitel 2", "Kapitel 3", "Kapitel 4", "Facility Management", "Projekt", "Eigene"];
+  function renderKatalog() {
+    var such = katSuche.value.trim().toLowerCase(), alle = alleVF().concat(window.FM_KATALOG || []), n = 0;
+    katListe.innerHTML = "";
+    GRUPPEN.forEach(function (g) {
+      var l = alle.filter(function (f) { return f.g === g && (!such || (f.q + " " + (f.a || "") + " " + (f.c || "")).toLowerCase().indexOf(such) >= 0); });
+      if (!l.length) return;
+      n += l.length;
+      var det = document.createElement("details"); det.className = "kat-gruppe"; det.open = true;
+      det.innerHTML = "<summary></summary>";
+      det.firstChild.textContent = g + " (" + l.length + ")";
+      l.forEach(function (f) {
+        var d = document.createElement("div"); d.className = "kat-f";
+        d.innerHTML = "<strong></strong>" + '<div class="vf-loesung"><div class="vf-ltitel">Lösung</div>' + hilfe(f) + "</div>";
+        d.querySelector("strong").textContent = f.q;
+        det.appendChild(d);
+      });
+      katListe.appendChild(det);
+    });
+    katZahl.textContent = n + " Fragen";
+    if (!n) katListe.innerHTML = "<p>Keine Frage gefunden.</p>";
+  }
+  katSuche.addEventListener("input", renderKatalog);
+  document.getElementById("katalog").addEventListener("toggle", function () { if (this.open) renderKatalog(); });
+  window.addEventListener("load", renderKatalog);
+
   // Bewertungs-Selbstcheck
   var krit = document.getElementById("krit"), summe = document.getElementById("summe");
   function renderKrit() {

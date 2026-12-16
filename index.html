@@ -52,6 +52,11 @@
 .vf-loesung pre,#vf-quiz pre{white-space:pre-wrap;margin:6px 0}
 .chip.ok{border-color:var(--ok);color:var(--ok)}
 .fecho{color:var(--muted)}
+#kat-suche{border:1px solid var(--line);background:var(--code-bg);color:var(--text);border-radius:8px;padding:8px 10px;font-size:1em}
+.kat-gruppe>summary{cursor:pointer;font-weight:700;font-size:1.1em;margin:14px 0 6px}
+.kat-f{padding:8px 0 10px;border-bottom:1px solid var(--line)}
+.kat-f strong{display:block;margin:0 0 2px}
+.kat-f .vf-loesung{margin-top:6px}
 #bewertung td:first-child{white-space:nowrap;font-family:var(--mono)}
 #bewertung td:nth-child(3){text-align:right;white-space:nowrap}
 .aufgabe p,.aufgabe li{max-width:95ch}
@@ -81,7 +86,7 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 <body>
 <header class="top"><div class="inner">
 <a class="brand" href="index.html"><span class="lam">λ</span><span>FM-Projekt</span></a>
-<nav class="main"><a href="#aufgabe">Aufgabe</a><a href="#p0">P0 Fragen</a><a href="#p1">P1 Datenanalyse</a><a href="#racket">Racket</a><a href="#p2">P2/P3</a><a href="#praes">Präsentation</a><a href="#vf">Verständnis</a><a href="#bewertung">Bewertung</a></nav>
+<nav class="main"><a href="#aufgabe">Aufgabe</a><a href="#p0">P0 Fragen</a><a href="#p1">P1 Datenanalyse</a><a href="#racket">Racket</a><a href="#p2">P2/P3</a><a href="#praes">Präsentation</a><a href="#vf">Verständnis</a><a href="#bewertung">Bewertung</a><a href="#katalog">Alle Fragen</a></nav>
 <button type="button" class="setbtn" id="theme" title="Hell / Dunkel umschalten" aria-label="Hell / Dunkel umschalten">🌙</button>
 </div></header>
 <main>
@@ -232,9 +237,15 @@ body.view #report{display:block;max-width:1100px;margin:0 auto}
 <p id="summe"></p>
 </details>
 
+<details class="sec klapp" id="katalog" open><summary><h2>Alle möglichen Fragen</h2></summary>
+<p class="hint">Alle Fragen, die in der Prüfung kommen können – zum Buch bis einschließlich Kapitel 4, zu Facility Management und zu eurem Projekt – jeweils mit Lösung. Zum Üben mit Abhaken und Zufallsfrage gibt es oben die <a href="#vf">Verständnisfragen</a>.</p>
+<div class="tools"><input type="search" id="kat-suche" placeholder="Fragen durchsuchen, z. B. Signatur" aria-label="Fragen durchsuchen" style="flex:1;min-width:200px"><span id="kat-zahl"></span></div>
+<div id="kat-liste"></div>
+</details>
+
 <div id="report"></div>
-<script src="assets/js/fragen.js?v=0a94c5e8"></script>
-<script src="assets/js/projekt.js?v=2697b03b"></script>
+<script src="assets/js/fragen.js?v=a51c9a7a"></script>
+<script src="assets/js/projekt.js?v=8c466ae9"></script>
 <script src="assets/js/racket.js?v=2c3e1ef2"></script>
 <script src="assets/js/pruefer.js?v=0b9004e8"></script>
 <script src="assets/js/editor.js?v=93385a01"></script>
